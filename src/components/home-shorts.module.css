@@ -21,7 +21,7 @@
   font-weight: inherit;
 }
 .deck {
-  --card-width: clamp(9.5rem, 48vw, 15rem);
+  --card-width: clamp(11.75rem, 62vw, 18rem);
   position: relative;
   min-width: 0;
   height: calc(var(--card-width) * 16 / 9 + 2rem);
