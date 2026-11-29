@@ -25,15 +25,19 @@ export async function SiteHeader() {
         <span className="brand-logo">
           <Image
             className="brand-logo-artwork"
-            src="/brand/logo-2026-09-27.png"
-            alt="Srila Prabhupada’s ISKCON Brihat Mridanga"
-            width={1774}
-            height={887}
+            src="/brand/iskcon-group-of-temples.png"
+            alt="Srila Prabhupada’s ISKCON Group of Temples"
+            width={1804}
+            height={872}
             sizes="280px"
             preload
           />
         </span>
       </Link>
+      <span className="header-app-name" aria-hidden="true">
+        <span>Brihat</span>
+        <span>Mridanga</span>
+      </span>
       <AuthNav signedIn={signedIn} showPortal={showPortal} />
       <Navigation />
     </header>

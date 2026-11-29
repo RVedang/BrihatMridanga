@@ -55,7 +55,7 @@ export default async function Home() {
         "@id": `${base}/#organization`,
         name: "Brihat Mridanga",
         url: base,
-        logo: `${base}/icon.png`,
+        logo: `${base}/brand/iskcon-group-of-temples.png`,
       },
       {
         "@type": "WebSite",

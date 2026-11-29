@@ -270,15 +270,6 @@
   height: 8px;
   background: #992c43;
 }
-.standings {
-  max-height: calc(var(--stage-height) - 8.75rem);
-  width: 100%;
-  overflow: auto;
-  border: 1px solid #d8c6aa;
-  border-radius: 0.75rem;
-  background: #fffaf1;
-  box-shadow: 0 1rem 2.5rem #5b321314;
-}
 .weeklySlide {
   position: absolute;
   inset: clamp(1.5rem, 3.5vw, 2.25rem) clamp(4rem, 8vw, 7.5rem) auto;
@@ -310,85 +301,6 @@
   color: #705a49;
   font-size: clamp(1rem, 2vw, 1.2rem);
   line-height: 1.45;
-}
-.standings table {
-  width: 100%;
-  white-space: normal;
-  border-collapse: collapse;
-  table-layout: fixed;
-  text-align: left;
-}
-.rankColumn {
-  width: 10%;
-}
-.templeColumn {
-  width: 46%;
-}
-.numberColumn {
-  width: 13%;
-}
-.pointsColumn {
-  width: 18%;
-}
-.standings th,
-.standings td {
-  padding: clamp(0.65rem, 1.35vw, 0.95rem) clamp(0.55rem, 1.4vw, 1.05rem);
-  border-bottom: 1px solid #dfd2bf;
-  color: #402d25;
-  font-size: clamp(0.82rem, 1.2vw, 1rem);
-  line-height: 1.25;
-  vertical-align: middle;
-}
-.standings thead {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: #4b291f;
-}
-.standings thead th {
-  border-bottom: 0;
-  background: #4b291f;
-  color: #fff8ec;
-  font-size: clamp(0.66rem, 0.9vw, 0.76rem);
-  font-weight: 650;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.standings thead th:nth-child(n + 3),
-.numberCell,
-.pointsCell {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.standings tbody tr:last-child > * {
-  border-bottom: 0;
-}
-.standings tbody td {
-  background: #fffdf9;
-}
-.standings tbody th {
-  background: #fbf7ef;
-}
-.standings tbody tr[data-rank="1"] > * {
-  background: #f4e8d2;
-}
-.standings tbody tr[data-rank="1"] > :first-child {
-  box-shadow: inset 3px 0 #9e2742;
-}
-.standings tbody th {
-  overflow-wrap: anywhere;
-  font-weight: 650;
-}
-.rankCell {
-  color: #8d694b !important;
-  font-size: 0.82rem !important;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  font-variant-numeric: tabular-nums;
-}
-.pointsCell {
-  color: #7f1833 !important;
-  font-weight: 750;
 }
 .stage[data-quote] {
   padding: 0;
@@ -525,44 +437,6 @@
   .stage {
     padding-inline: 2.75rem;
   }
-  .weeklySlide {
-    inset-block-start: 1.5rem;
-    inset-inline: 2.35rem;
-    width: calc(100% - 4.7rem);
-    gap: 1rem;
-  }
-  .weeklySlide h2 {
-    font-size: clamp(1.85rem, 9vw, 2.5rem);
-  }
-  .standings {
-    border-radius: 0.55rem;
-    box-shadow: 0 0.7rem 1.8rem #5b321312;
-  }
-  .rankColumn {
-    width: 12%;
-  }
-  .templeColumn {
-    width: 42%;
-  }
-  .numberColumn {
-    width: 13%;
-  }
-  .pointsColumn {
-    width: 20%;
-  }
-  .standings th,
-  .standings td {
-    padding: 0.68rem 0.32rem;
-    font-size: 0.74rem;
-  }
-  .standings thead th {
-    font-size: 0.58rem;
-    letter-spacing: 0.055em;
-  }
-  .rankCell {
-    font-size: 0.66rem !important;
-    letter-spacing: 0.03em;
-  }
   .arrow {
     inset-block-start: 50%;
     width: 36px;
@@ -665,6 +539,7 @@
   height: var(--stage-height);
   padding: 1rem 3.4rem;
   color: #30313a;
+  font-family: var(--font-sans), sans-serif;
 }
 .stage[data-standings] .weeklySlide {
   position: static;
@@ -680,6 +555,8 @@
   font-size: clamp(2rem, 5vw, 3.25rem);
   letter-spacing: -0.035em;
   color: #353a46;
+  font-family: var(--font-quote), Georgia, serif;
+  font-weight: 600;
 }
 .standingsSummary {
   display: flex;
@@ -787,24 +664,104 @@
 }
 .stage[data-standings] .weeklyEmpty { border-color: #d1d1d7; }
 .stage[data-standings] .weeklyEmpty p { color: #5a5c66; }
-.stage[data-standings] .standings { border-color: #dedee3; background: #fff; }
-.stage[data-standings] .standings thead th { background: #f0f0f2; color: #555762; }
-.stage[data-standings] .standings tbody tr > * { background: #fff; color: #33343c; border-color: #e6e6ea; }
-.stage[data-standings] .standings tbody tr[data-rank="1"] > * { background: #fff1f3; }
-.stage[data-standings] .standings { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
-.stage[data-standings] .standings thead tr { height: 43px; }
-.stage[data-standings] .standings tbody tr { height: 56px; }
-.stage[data-standings] .standings tbody th,
-.stage[data-standings] .standings tbody td { padding-block: 0.4rem; }
-.stage[data-standings] .standings th,
-.stage[data-standings] .standings td { overflow-wrap: anywhere; }
-.stage[data-standings] .standings tbody th { line-height: 1.2; }
-.stage[data-standings] .standings .rankCell { color: #666d79 !important; }
-.stage[data-standings] .standings .pointsCell { color: #572d46 !important; }
-.stage[data-standings] .rankColumn { width: 16%; }
-.stage[data-standings] .templeColumn { width: 55%; }
-.stage[data-standings] .pointsColumn { width: 29%; }
-.stage[data-standings] .standings tbody th { overflow-wrap: anywhere; }
+
+.podium {
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  gap: clamp(0.55rem, 1.6vw, 1.25rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.podiumCard {
+  --metal: #80520d;
+  --name-size: clamp(2rem, 4vw, 3.5rem);
+  --trophy-size: 8rem;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0 0.5rem;
+  text-align: center;
+}
+.podiumCard:nth-child(2) {
+  --metal: #505f6d;
+  --name-size: clamp(1.4rem, 2.7vw, 2.25rem);
+  --trophy-size: 6.5rem;
+  padding-top: 1.5rem;
+}
+.podiumCard:nth-child(3) {
+  --metal: #824721;
+  --name-size: clamp(1.1rem, 1.9vw, 1.6rem);
+  --trophy-size: 5rem;
+  padding-top: 3rem;
+}
+.trophy {
+  display: grid;
+  place-items: center;
+  width: var(--trophy-size);
+  aspect-ratio: 1;
+}
+.trophy img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 5px #6b431e26);
+}
+.podiumCard:nth-child(2) .trophy img {
+  filter: grayscale(1) brightness(1.1) drop-shadow(0 5px 4px #35465726);
+}
+.podiumCard:nth-child(3) .trophy img {
+  filter: saturate(0.65) sepia(0.35) brightness(0.8) drop-shadow(0 4px 3px #6b431e26);
+}
+.podiumCopy {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.place {
+  color: var(--metal);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.templeName {
+  font: 650 var(--name-size)/1.12 var(--font-sans), sans-serif;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .podium {
+    grid-template-columns: minmax(0, 26rem);
+    padding-inline: 2.1rem;
+    gap: 1.1rem;
+  }
+  .podiumCard {
+    --name-size: clamp(1.8rem, 7.2vw, 2.7rem);
+    --trophy-size: clamp(3.5rem, 15vw, 5.5rem);
+    grid-template-columns: clamp(3.5rem, 15vw, 5.5rem) minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    padding: 0;
+    gap: 0.4rem;
+    text-align: left;
+  }
+  .podiumCard:nth-child(2) {
+    --name-size: clamp(1.4rem, 5.5vw, 2rem);
+    --trophy-size: clamp(3rem, 13vw, 4.75rem);
+  }
+  .podiumCard:nth-child(3) {
+    --name-size: clamp(1.1rem, 4.3vw, 1.5rem);
+    --trophy-size: clamp(2.5rem, 11vw, 4rem);
+  }
+  .podiumCard .trophy {
+    justify-self: center;
+  }
+}
 .stage[data-standings] .arrow {
   inset-block-start: 50%;
   bottom: auto;

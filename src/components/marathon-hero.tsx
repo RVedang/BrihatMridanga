@@ -19,6 +19,8 @@ const titles = [
   "Śrīla Prabhupāda Quote",
   "Temple Standings",
 ];
+const trophyPlaces = ["1st place", "2nd place", "3rd place"] as const;
+
 export function MarathonHero({
   initial,
   temples,
@@ -32,7 +34,10 @@ export function MarathonHero({
   const [focused, setFocused] = useState(false);
   const [standings, setStandings] = useState(initial);
   const [category, setCategory] = useState<MarathonCategory>(marathonCategories[0]);
-  const categoryRows = standings.rows.filter((row) => row.category === category);
+  const leaders = standings.rows
+    .filter((row) => row.category === category)
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, trophyPlaces.length);
   const reportingDate = standings.asOf && new Intl.DateTimeFormat("en-GB", {
     day: "numeric", month: "long", timeZone: "UTC",
   }).format(new Date(standings.asOf));
@@ -238,52 +243,28 @@ export function MarathonHero({
                   </button>
                 ))}
               </div>
-              {categoryRows.length ? (
-                <div
-                  tabIndex={0}
-                  className={styles.standings}
-                  aria-label={`${category} standings`}
-                >
-                  <table>
-                    <colgroup>
-                      <col className={styles.rankColumn} />
-                      <col className={styles.templeColumn} />
-                      <col className={styles.pointsColumn} />
-                    </colgroup>
-                    <thead>
-                      <tr>
-                        {["Rank", "Temple", "Points"].map(
-                          (label) => (
-                            <th scope="col" key={label}>
-                              {label}
-                            </th>
-                          ),
-                        )}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {categoryRows.map((row) => (
-                        <tr key={row.name} data-rank={row.rank}>
-                          <td className={styles.rankCell}>
-                            {String(row.rank).padStart(2, "0")}
-                          </td>
-                          <th scope="row">{row.name}</th>
-                          <td className={styles.pointsCell}>
-                            {Number(row.points).toFixed(2)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+              {leaders.length ? (
+                <ol className={styles.podium} role="list" aria-label={`${category} leaders`}>
+                  {leaders.map((temple, index) => (
+                    <li key={temple.rank} className={styles.podiumCard}>
+                      <span className={styles.trophy} aria-hidden="true">
+                        <img src="/home/trophy-realistic.png" width={256} height={320} alt="" />
+                      </span>
+                      <div className={styles.podiumCopy}>
+                        <span className={styles.place}>{trophyPlaces[index]}</span>
+                        <strong className={styles.templeName}>{temple.name}</strong>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
               ) : (
                 <div className={styles.weeklyEmpty}>
-                  <p>No {category.toLowerCase()} temple has reported marathon scores yet.</p>
+                  <p>No {category.toLowerCase()} temple has reported marathon results yet.</p>
                 </div>
               )}
               <p className={styles.standingsSummary}>
                 <span><strong>{standings.startedCount} of 36</strong> temples have started the marathon</span>
-                {reportingDate && <span>Scores as of {reportingDate}</span>}
+                {reportingDate && <span>Standings as of {reportingDate}</span>}
               </p>
             </div>
           ) : (

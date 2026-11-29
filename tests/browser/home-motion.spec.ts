@@ -122,10 +122,13 @@ test("hero slides rotate, pause on hover, and omit dashboard and submission acti
   ).toBeVisible();
 });
 
-test("cumulative standings fit phones and desktop with scores", async ({ page }) => {
+test("temple standings show the top three trophies on phones and desktop", async ({ page }) => {
+  const names = ["IHF New York/New Jersey", "HKM Puri", "HKM Indore", "HKM Udaipur"];
   await page.route("**/api/marathon", (route) => route.fulfill({ json: {
-    rows: [{ rank: 1, name: "IHF New York/New Jersey", category: "Maha Small", points: 12500 }],
-    asOf: "2026-11-28", startedCount: 1, refreshAt: null,
+    rows: names.map((name, index) => ({
+      rank: index + 1, name, category: "Maha Small", points: 12500 - index,
+    })).reverse(),
+    asOf: "2026-11-28", startedCount: 4, refreshAt: null,
   } }));
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -135,12 +138,26 @@ test("cumulative standings fit phones and desktop with scores", async ({ page })
     await hero.getByRole("button", { name: "Maha Small", exact: true }).click();
     await expect(async () => {
       await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-      await expect(hero.getByText("Scores as of 28 November")).toBeVisible({ timeout: 750 });
+      await expect(hero.getByText("Standings as of 28 November")).toBeVisible({ timeout: 750 });
     }).toPass();
-    await expect(hero.getByText("1 of 36 temples have started the marathon")).toBeVisible();
-    await expect(hero.getByRole("columnheader")).toHaveText(["Rank", "Temple", "Points"]);
-    const table = hero.getByRole("table");
-    await expect(table.getByRole("rowheader")).toHaveText("IHF New York/New Jersey");
-    expect(await table.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(hero.getByRole("table")).toHaveCount(0);
+    await expect(hero.getByText(/points|12500/iu)).toHaveCount(0);
+    const cards = hero.getByRole("list", { name: "Maha Small leaders" }).getByRole("listitem");
+    await expect(cards.locator("strong")).toHaveText(names.slice(0, 3));
+    const layout = await cards.evaluateAll((items) => items.map((item) => {
+      const { x, y } = item.getBoundingClientRect();
+      const name = item.querySelector("strong")!;
+      return { x, y, fontSize: parseFloat(getComputedStyle(name).fontSize) };
+    }));
+    for (let index = 1; index < layout.length; index++) {
+      expect(layout[index - 1].fontSize).toBeGreaterThan(layout[index].fontSize);
+      if (width <= 640) {
+        expect(layout[index - 1].y).toBeLessThan(layout[index].y);
+        expect(layout[index - 1].x).toBe(layout[index].x);
+      } else {
+        expect(layout[index - 1].x).toBeLessThan(layout[index].x);
+        expect(layout[index - 1].y).toBe(layout[index].y);
+      }
+    }
   }
 });

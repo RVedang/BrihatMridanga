@@ -79,6 +79,9 @@ main {
 .brand-logo {
   height: var(--header-mark);
 }
+.header-app-name {
+  display: none;
+}
 .navigation {
   margin-top: 10px;
   border: 0;
@@ -599,15 +602,39 @@ tbody tr:hover {
     width: calc(100% - 24px);
     border-radius: 16px;
     padding: 8px 10px;
-    column-gap: 8px;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "brand app-name login toggle"
+      "nav nav nav nav";
+    column-gap: clamp(4px, 1.5vw, 8px);
   }
   :root {
-    --header-mark: 48px;
+    --header-mark: clamp(34px, 12.3vw, 48px);
   }
   .brand-logo {
     height: var(--header-mark);
-    width: auto;
-    max-width: 52vw;
+    max-width: none;
+  }
+  .header-app-name {
+    grid-area: app-name;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-self: center;
+    min-width: 0;
+    color: var(--ink);
+    font-family: var(--font-sans), sans-serif;
+    font-size: clamp(11px, 3.8vw, 16px);
+    font-weight: 650;
+    letter-spacing: 0.015em;
+    line-height: 1.05;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .header-app-name span:last-child {
+    color: var(--brand-accent);
+    font-weight: 750;
+    letter-spacing: 0.005em;
   }
   .menu-toggle {
     position: relative;
@@ -707,6 +734,28 @@ tbody tr:hover {
   }
   .site-footer {
     margin-top: 56px;
+  }
+}
+@media (max-width: 300px) {
+  :root {
+    --header-mark: 30px;
+  }
+  .header-app-name {
+    font-size: 10.5px;
+  }
+  a.button.nav-login {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 400px) {
+  .site-header:has(.nav-auth) .header-app-name {
+    display: none;
+  }
+  .site-header:has(.nav-auth) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "brand login toggle"
+      "nav nav nav";
   }
 }
 @media (prefers-reduced-motion: reduce) {
