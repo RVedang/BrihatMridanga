@@ -32,6 +32,7 @@ export function MarathonHero({
   const [restart, setRestart] = useState(0);
   const [hover, setHover] = useState(false);
   const [focused, setFocused] = useState(false);
+  const carousel = useRef<HTMLElement>(null);
   const [standings, setStandings] = useState(initial);
   const [category, setCategory] = useState<MarathonCategory>(marathonCategories[0]);
   const leaders = standings.rows
@@ -51,6 +52,9 @@ export function MarathonHero({
     if (hover || focused) return;
     const timer = window.setTimeout(
       () => {
+        // The pointer may already be above the carousel when it hydrates.
+        if (window.matchMedia("(any-hover: hover)").matches && carousel.current?.matches(":hover"))
+          return;
         resumeAfterHover.current = false;
         setActive((n) => (n + 1) % 3);
       },
@@ -148,6 +152,7 @@ export function MarathonHero({
 
   return (
     <section
+      ref={carousel}
       className={styles.hero}
       aria-label="Book distribution marathon carousel"
       onPointerEnter={(e) => {
@@ -158,6 +163,7 @@ export function MarathonHero({
         resumeAfterHover.current = true;
         setFocused(false);
         setHover(false);
+        setRestart((n) => n + 1);
       }}
       onFocus={(e) => setFocused(e.target.matches(":focus-visible"))}
       onBlur={(e) => {

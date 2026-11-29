@@ -535,20 +535,24 @@
 
 
 .stage[data-standings] {
-  display: block;
-  height: var(--stage-height);
+  grid-template-rows: auto;
+  align-items: stretch;
+  height: auto;
+  min-height: var(--stage-height);
   box-sizing: border-box;
   padding: 1rem 3.4rem 0.75rem;
   color: #30313a;
   font-family: var(--font-sans), sans-serif;
+}
+.stage[data-standings] .slide {
+  display: flex;
+  height: auto;
 }
 .stage[data-standings] .weeklySlide {
   position: static;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  height: calc(100% - 0.75rem);
-  min-height: 0;
   width: 100%;
   max-width: 60rem;
   gap: 0.5rem;
@@ -616,8 +620,6 @@
 }
 @media (max-width: 640px) {
   .stage[data-standings] {
-    height: var(--stage-height);
-    min-height: 0;
     padding: 1rem 1.2rem 0.75rem;
   }
   .stage[data-standings] .weeklySlide { gap: 0.65rem; }
@@ -676,9 +678,7 @@
   display: grid;
   align-content: center;
   justify-content: center;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
+  flex: 1 0 auto;
   gap: clamp(0.55rem, 1.6vw, 1.25rem);
   margin: 0;
   padding: 0;
@@ -746,8 +746,8 @@
 @media (max-width: 640px) {
   .podium {
     grid-template-columns: minmax(0, 26rem);
-    padding-inline: 2.1rem;
-    gap: 1.1rem;
+    padding-inline: clamp(1.5rem, 7vw, 2.1rem);
+    gap: 0.9rem;
   }
   .podiumCard {
     --name-size: clamp(1.8rem, 7.2vw, 2.7rem);
