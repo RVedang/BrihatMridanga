@@ -537,7 +537,8 @@
 .stage[data-standings] {
   display: block;
   height: var(--stage-height);
-  padding: 1rem 3.4rem;
+  box-sizing: border-box;
+  padding: 1rem 3.4rem 2rem;
   color: #30313a;
   font-family: var(--font-sans), sans-serif;
 }
@@ -545,7 +546,7 @@
   position: static;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  height: calc(100% - 1rem);
   min-height: 0;
   width: 100%;
   max-width: 60rem;
@@ -565,7 +566,7 @@
   align-items: center;
   gap: 0.35rem 0.85rem;
   margin: 0;
-  padding: 0.75rem 0.2rem 0;
+  padding: 0.75rem 0.2rem 1rem;
   border-top: 1px solid #decfba;
   text-align: left;
   color: #555b67;
@@ -575,6 +576,10 @@
 .standingsSummary strong {
   color: #772a3c;
   font-weight: 700;
+}
+.standingsSummary time {
+  color: #8b3048;
+  font-weight: 650;
 }
 .categories {
   display: flex;
@@ -611,7 +616,7 @@
   .stage[data-standings] {
     height: var(--stage-height);
     min-height: 0;
-    padding: 1rem 1.2rem 1.1rem;
+    padding: 1rem 1.2rem 1.75rem;
   }
   .stage[data-standings] .weeklySlide { gap: 0.65rem; }
   .stage[data-standings] .weeklySlide h2 {
@@ -772,6 +777,6 @@
 }
 @media (min-width: 641px) {
   .stage[data-standings] {
-    padding: 1rem 4rem;
+    padding: 1rem 4rem 2rem;
   }
 }

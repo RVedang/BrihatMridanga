@@ -264,7 +264,7 @@ export function MarathonHero({
               )}
               <p className={styles.standingsSummary}>
                 <span><strong>{standings.startedCount} of 36</strong> temples have started the marathon</span>
-                {reportingDate && <span>Standings as of {reportingDate}</span>}
+                {reportingDate && <span>Standings as of <time>{reportingDate}</time></span>}
               </p>
             </div>
           ) : (
