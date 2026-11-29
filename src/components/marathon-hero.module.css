@@ -562,6 +562,7 @@
 }
 .standingsSummary {
   display: flex;
+  flex: 0 0 auto;
   justify-content: space-between;
   flex-wrap: wrap;
   align-items: center;
@@ -676,6 +677,8 @@
   align-content: center;
   justify-content: center;
   flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   gap: clamp(0.55rem, 1.6vw, 1.25rem);
   margin: 0;
   padding: 0;
@@ -685,7 +688,7 @@
 .podiumCard {
   --metal: #80520d;
   --name-size: clamp(1.65rem, 2.8vw, 2.6rem);
-  --trophy-size: 8rem;
+  --trophy-size: 5.5rem;
   display: grid;
   justify-items: center;
   align-content: start;
@@ -697,14 +700,14 @@
 .podiumCard:nth-child(2) {
   --metal: #505f6d;
   --name-size: clamp(1.3rem, 2.15vw, 1.9rem);
-  --trophy-size: 6.5rem;
-  padding-top: 1.5rem;
+  --trophy-size: 4.75rem;
+  padding-top: 0.75rem;
 }
 .podiumCard:nth-child(3) {
   --metal: #824721;
   --name-size: clamp(1.05rem, 1.55vw, 1.35rem);
-  --trophy-size: 5rem;
-  padding-top: 3rem;
+  --trophy-size: 4rem;
+  padding-top: 1.5rem;
 }
 .trophy {
   display: grid;
