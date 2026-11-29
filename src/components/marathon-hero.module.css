@@ -538,7 +538,7 @@
   display: block;
   height: var(--stage-height);
   box-sizing: border-box;
-  padding: 1rem 3.4rem 0;
+  padding: 1rem 3.4rem 0.75rem;
   color: #30313a;
   font-family: var(--font-sans), sans-serif;
 }
@@ -546,7 +546,8 @@
   position: static;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  box-sizing: border-box;
+  height: calc(100% - 0.75rem);
   min-height: 0;
   width: 100%;
   max-width: 60rem;
@@ -566,7 +567,7 @@
   align-items: center;
   gap: 0.35rem 0.85rem;
   margin: 0;
-  padding: 0.75rem 0.2rem 0;
+  padding: 0.75rem 0.2rem 0.75rem;
   border-top: 1px solid #decfba;
   text-align: left;
   color: #555b67;
@@ -616,7 +617,7 @@
   .stage[data-standings] {
     height: var(--stage-height);
     min-height: 0;
-    padding: 1rem 1.2rem 0;
+    padding: 1rem 1.2rem 0.75rem;
   }
   .stage[data-standings] .weeklySlide { gap: 0.65rem; }
   .stage[data-standings] .weeklySlide h2 {
@@ -777,6 +778,6 @@
 }
 @media (min-width: 641px) {
   .stage[data-standings] {
-    padding: 1rem 4rem 0;
+    padding: 1rem 4rem 0.75rem;
   }
 }
