@@ -678,7 +678,7 @@
 }
 .podiumCard {
   --metal: #80520d;
-  --name-size: clamp(2rem, 4vw, 3.5rem);
+  --name-size: clamp(1.65rem, 2.8vw, 2.6rem);
   --trophy-size: 8rem;
   display: grid;
   justify-items: center;
@@ -690,13 +690,13 @@
 }
 .podiumCard:nth-child(2) {
   --metal: #505f6d;
-  --name-size: clamp(1.4rem, 2.7vw, 2.25rem);
+  --name-size: clamp(1.3rem, 2.15vw, 1.9rem);
   --trophy-size: 6.5rem;
   padding-top: 1.5rem;
 }
 .podiumCard:nth-child(3) {
   --metal: #824721;
-  --name-size: clamp(1.1rem, 1.9vw, 1.6rem);
+  --name-size: clamp(1.05rem, 1.55vw, 1.35rem);
   --trophy-size: 5rem;
   padding-top: 3rem;
 }
