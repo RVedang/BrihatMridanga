@@ -60,6 +60,12 @@ function StoryPhotograph({ existing }: { existing: string }) {
             accept="image/jpeg,image/png,image/webp,image/gif"
             onChange={(e) => {
               const next = e.target.files?.[0];
+              e.currentTarget.setCustomValidity(
+                next && next.size > 6 * 1024 * 1024
+                  ? "Photographs must be 6 MB or smaller."
+                  : "",
+              );
+              e.currentTarget.reportValidity();
               if (previewUrl) URL.revokeObjectURL(previewUrl);
               setFile(next?.name || "");
               setPreviewUrl(next ? URL.createObjectURL(next) : "");

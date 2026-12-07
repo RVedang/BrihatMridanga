@@ -24,6 +24,12 @@ const csp = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    serverActions: {
+      // The editor accepts a 6 MB photo plus text and multipart overhead.
+      bodySizeLimit: "8mb",
+    },
+  },
   async headers() {
     return [
       {
