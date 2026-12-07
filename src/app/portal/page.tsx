@@ -67,6 +67,8 @@ export default async function Portal({
     );
   const { client, profile } = await requireActor(),
     query = await searchParams;
+  const requested = query.tab === "stories" ? "content" : query.tab || "enter";
+  const editingReport = requested === "enter";
   const historyPage = Math.max(
     1,
     Number.parseInt(String(query.page || "1"), 10) || 1,
@@ -114,7 +116,9 @@ export default async function Portal({
     client.from("centres").select("*"),
     client.from("individuals").select("*"),
     client.from("teams").select("*, team_members(individual_id)"),
-    reportsQuery.range(historyFrom, historyTo),
+    requested === "history" || editingReport
+      ? reportsQuery.range(historyFrom, historyTo)
+      : Promise.resolve({ data: [] as WeeklyReport[], count: 0, error: null }),
     client
       .from("content")
       .select("*")
@@ -177,7 +181,7 @@ export default async function Portal({
   const week =
     query.week && validDate(query.week) ? reportingMonday(query.week) : monday;
   let existing: WeeklyReport | undefined;
-  if (query.edit || selectedTemple) {
+  if (editingReport && (query.edit || selectedTemple)) {
     const lookup = client.from("weekly_reports").select("*");
     const result = await (
       query.edit
@@ -188,7 +192,6 @@ export default async function Portal({
       throw new Error("Report unavailable");
     existing = result.data || undefined;
   }
-  const requested = query.tab === "stories" ? "content" : query.tab || "enter";
   const tab =
     requested === "temples" && profile.role !== "admin" ? "records" : requested;
   const marathonEntries =
