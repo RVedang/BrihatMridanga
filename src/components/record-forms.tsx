@@ -1,7 +1,8 @@
 "use client";
 import { useActionState, useCallback, useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
-import { saveRecord, type ActionResult } from "@/app/portal/actions";
+import { type ActionResult } from "@/app/portal/actions";
+import { saveRecordWithPhoto } from "@/lib/save-record-with-photo";
 import type {
   Temple,
   RecordItem,
@@ -546,7 +547,7 @@ function Editor({
   onContentKind: (kind: string) => void;
   onStoryType: (storyType: string) => void;
 }) {
-  const [state, action, pending] = useActionState(saveRecord, {
+  const [state, action, pending] = useActionState(saveRecordWithPhoto, {
     ok: false,
     message: "",
   } as ActionResult);
