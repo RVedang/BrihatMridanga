@@ -2,6 +2,25 @@ import "server-only";
 import { cache } from "react";
 import { isConfigured, supabase } from "./supabase";
 import { withSampleContent } from "@/data/sample-content";
+export const bhilaiRaipurDuplicateId = "cf51e301-6985-4720-ab05-bfcd23e76156";
+export const removedTempleIds = [
+  "da62f927-c45b-46aa-acd5-9c8dc95413d2",
+  "8b04d15d-7d4b-45ed-91a4-7cecd9e8a89b",
+] as const;
+
+export function isRemovedTemple(id: string | null | undefined) {
+  return removedTempleIds.some((removed) => removed === id);
+}
+
+function visibleTempleRecord(row: { temple_id?: string | null }) {
+  return !isRemovedTemple(row.temple_id);
+}
+export function normalizeTempleName(name: string) {
+  if (name === "Hare Krishna Movement - Mumbai") return "HKM Mumbai";
+  if (name === "Hare Krishna Mandir - Ahmedabad") return "HKM Ahmedabad";
+  if (name === "HKM Bhilai") return "HKM Bhilai-Raipur";
+  return name;
+}
 export type Temple = {
   id: string;
   name: string;
@@ -137,17 +156,26 @@ async function loadPublicData() {
       };
     throw new Error(`Unable to load portal data. ${fatal[0].message}`);
   }
+  const temples = (results[0].data as Temple[]).filter(
+    (temple) => temple.id !== bhilaiRaipurDuplicateId && !isRemovedTemple(temple.id),
+  ).map((temple) => {
+    if (temple.id === "f0d11e67-cdef-5462-9a93-36a410360717")
+      return { ...temple, name: "HKM Mumbai" };
+    if (temple.id === "0cff3ef7-ad61-5047-a70e-68116df54620")
+      return { ...temple, name: "HKM Ahmedabad" };
+    return { ...temple, name: normalizeTempleName(temple.name) };
+  });
   return {
-    temples: results[0].data as Temple[],
-    campaigns: results[1].data as Campaign[],
-    content: withSampleContent((results[2].data as Content[]) || []),
+    temples,
+    campaigns: (results[1].data as Campaign[]).filter(visibleTempleRecord),
+    content: withSampleContent(((results[2].data as Content[]) || []).filter(visibleTempleRecord)),
     centres: (
-      results[3].error ? [] : (results[3].data as RecordItem[]) || []
+      results[3].error ? [] : ((results[3].data as RecordItem[]) || []).filter(visibleTempleRecord)
     ),
-    targets: results[4].error ? [] : (results[4].data as Target[]) || [],
+    targets: results[4].error ? [] : ((results[4].data as Target[]) || []).filter(visibleTempleRecord),
     monthlyTargets: results[5].error
       ? []
-      : (results[5].data as MonthlyTarget[]) || [],
+      : ((results[5].data as MonthlyTarget[]) || []).filter(visibleTempleRecord),
     connected: true,
   };
 }
@@ -267,16 +295,36 @@ export async function dashboard(
   };
   if (filters.centre) args.selected_centre = filters.centre;
   const first = await client.rpc("public_weekly_dashboard", args);
-  if (!first.error) return first.data as Dashboard;
+  if (!first.error) return normalizeDashboard(first.data as Dashboard);
   if (filters.centre && isMissingSchema(first.error)) {
     delete args.selected_centre;
     const retry = await client.rpc("public_weekly_dashboard", args);
-    if (!retry.error) return retry.data as Dashboard;
+    if (!retry.error) return normalizeDashboard(retry.data as Dashboard);
     if (isMissingSchema(retry.error)) return null;
     throw new Error(`Unable to load the dashboard. ${retry.error.message}`);
   }
   if (isMissingSchema(first.error)) return null;
   throw new Error(`Unable to load the dashboard. ${first.error.message}`);
+}
+
+function normalizeDashboard(dashboard: Dashboard): Dashboard {
+  const templeName = <T extends { temple_name: string }>(row: T): T => ({
+    ...row,
+    temple_name: normalizeTempleName(row.temple_name),
+  }) as T;
+  return {
+    ...dashboard,
+    weekly: dashboard.weekly.map(templeName),
+    by_temple: dashboard.by_temple.map(templeName),
+    by_centre: dashboard.by_centre.map(templeName),
+    by_individual: dashboard.by_individual.map(templeName),
+    by_team: dashboard.by_team.map(templeName),
+    targets: dashboard.targets.filter(visibleTempleRecord).map((row) =>
+      row.temple_name
+        ? { ...row, temple_name: normalizeTempleName(row.temple_name) }
+        : row,
+    ),
+  };
 }
 
 function isMissingSchema(error: { code?: string; message?: string }) {

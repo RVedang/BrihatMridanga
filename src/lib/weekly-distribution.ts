@@ -97,5 +97,8 @@ export function distributionPoints(q: Quantities) {
   );
 }
 export function formatPoints(points: number) {
-  return Number(points).toFixed(2);
+  return new Intl.NumberFormat("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(points));
 }

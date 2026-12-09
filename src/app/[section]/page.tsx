@@ -12,6 +12,7 @@ import { AboutView } from "@/components/about-view";
 import { StorySections } from "@/components/story-sections";
 import { EventCalendar } from "@/components/event-calendar";
 import { ListingCard } from "@/components/listing-card";
+import { marathonName } from "@/lib/marathon";
 export const dynamic = "force-dynamic";
 const titles: Record<string, [string, string, string]> = {
   temples: [
@@ -22,12 +23,12 @@ const titles: Record<string, [string, string, string]> = {
   campaigns: [
     "Year-round service",
     "Campaigns",
-    "Every offering belongs. Join a special campaign or contribute to the Whole-Year Marathon.",
+    "Explore book distribution campaigns. Select any campaign to filter its results by start and end date. The Whole-Year Marathon runs from 1 January to 31 December.",
   ],
   reports: [
     "A record of service",
     "Distribution reports",
-    "Daily, monthly, temple, regional, campaign and year-over-year figures. Filter by campaign, country, temple and center.",
+    "Choose a period to explore temple performance, weekly distributions, monthly trends and country totals.",
   ],
   stories: [
     "From our community",
@@ -209,6 +210,19 @@ export default async function Section({
           return hay.includes(term);
         })
       : [];
+  const specialCampaigns =
+    section === "campaigns"
+      ? data.campaigns.filter((campaign) => !campaign.fallback_year)
+      : [];
+  const featuredCampaign = specialCampaigns.find(
+    (campaign) => !campaign.temple_id && campaign.name === marathonName,
+  );
+  const campaignCards = [
+    ...(featuredCampaign ? [featuredCampaign] : []),
+    null,
+    ...specialCampaigns.filter((campaign) => campaign !== featuredCampaign),
+  ];
+  const annualCampaignYear = new Date().getUTCFullYear();
   return (
     <div className={section === "stories" ? "container stories-page" : "container"}>
       <PageIntro eyebrow={config[0]} title={config[1]}>
@@ -217,6 +231,7 @@ export default async function Section({
       {section === "reports" && (
         <div className="reports-board">
           <ReportFilters
+            key={["filters", start, end, selectedCountry, selectedTemple?.id, selectedCentre?.id, selectedCampaign?.id].join(":")}
             start={start}
             end={end}
             campaign={selectedCampaign?.id}
@@ -234,6 +249,7 @@ export default async function Section({
             </p>
           ) : (
             <ReportsView
+              key={["results", start, end, selectedCountry, selectedTemple?.id, selectedCentre?.id, selectedCampaign?.id].join(":")}
               start={start}
               end={end}
               dash={dash}
@@ -300,45 +316,41 @@ export default async function Section({
       )}
       {section === "campaigns" && (
         <>
-          <div className="notice">
-            Select any campaign to filter its results by start and end date. The
-            Whole-Year Marathon runs from 1 January to 31 December.
-          </div>
-          <div className="grid">
-            <ListingCard
-              href={`/campaigns/annual-${new Date().getUTCFullYear()}`}
-              pill="Year-round"
-              tone="year"
-              title={`Whole-Year Marathon ${new Date().getUTCFullYear()}`}
-              dates={`${dateLabel(`${new Date().getUTCFullYear()}-01-01`)} – ${dateLabel(`${new Date().getUTCFullYear()}-12-31`)}`}
-              go="View results"
-            >
-              <p>For all distributions outside a special campaign.</p>
-            </ListingCard>
-            {data.campaigns
-              .filter((c) => !c.fallback_year)
-              .map((c) => {
-                const regional = Boolean(c.temple_id);
-                const temple =
-                  data.temples.find((t) => t.id === c.temple_id)?.name ||
-                  "Temple";
+          <div className="grid campaign-listing-grid">
+            {campaignCards.map((c) => {
+              if (!c) {
                 return (
                   <ListingCard
-                    key={c.id}
-                    href={`/campaigns/${c.id}`}
-                    pill={
-                      regional ? "Regional campaign" : "Movement-wide campaign"
-                    }
-                    tone={regional ? "regional" : "campaign"}
-                    kicker={regional ? temple : "All temples"}
-                    title={c.name}
-                    dates={`${dateLabel(c.starts_on)} – ${dateLabel(c.ends_on)}`}
-                    go="View campaign"
+                    key="annual"
+                    href={`/campaigns/annual-${annualCampaignYear}`}
+                    pill="Year-round"
+                    tone="year"
+                    title={`ISKCON Bangalore Whole-Year Marathon ${annualCampaignYear}`}
+                    dates={`${dateLabel(`${annualCampaignYear}-01-01`)} – ${dateLabel(`${annualCampaignYear}-12-31`)}`}
+                    go="View results"
                   >
-                    {c.description ? <p>{c.description.slice(0, 160)}</p> : null}
+                    <p>For all distributions outside a special campaign.</p>
                   </ListingCard>
                 );
-              })}
+              }
+              const regional = Boolean(c.temple_id);
+              const temple =
+                data.temples.find((t) => t.id === c.temple_id)?.name || "Temple";
+              return (
+                <ListingCard
+                  key={c.id}
+                  href={`/campaigns/${c.id}`}
+                  pill={regional ? "Regional campaign" : "Movement-wide campaign"}
+                  tone={regional ? "regional" : "campaign"}
+                  kicker={regional ? temple : "All temples"}
+                  title={c.name}
+                  dates={`${dateLabel(c.starts_on)} – ${dateLabel(c.ends_on)}`}
+                  go="View campaign"
+                >
+                  {c.description ? <p>{c.description.slice(0, 160)}</p> : null}
+                </ListingCard>
+              );
+            })}
           </div>
         </>
       )}

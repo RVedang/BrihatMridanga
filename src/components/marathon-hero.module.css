@@ -535,10 +535,9 @@
 
 
 .stage[data-standings] {
-  grid-template-rows: auto;
+  grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
-  height: auto;
-  min-height: var(--stage-height);
+  height: var(--stage-height);
   box-sizing: border-box;
   padding: 1rem 3.4rem 0.75rem;
   color: #30313a;
@@ -546,7 +545,7 @@
 }
 .stage[data-standings] .slide {
   display: flex;
-  height: auto;
+  height: 100%;
 }
 .stage[data-standings] .weeklySlide {
   position: static;
@@ -571,7 +570,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.85rem;
-  margin: 0;
+  margin: auto 0 0;
   padding: 0.75rem 0.2rem 0.75rem;
   border-top: 1px solid #decfba;
   text-align: left;
@@ -678,54 +677,51 @@
   display: grid;
   align-content: center;
   justify-content: center;
-  flex: 1 0 auto;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
   gap: clamp(0.55rem, 1.6vw, 1.25rem);
   margin: 0;
-  padding: 0;
+  padding: 0.5rem 0;
   list-style: none;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .podiumCard {
   --metal: #80520d;
-  --name-size: clamp(1.65rem, 2.8vw, 2.6rem);
-  --trophy-size: 5.5rem;
+  --name-size: clamp(1.25rem, 2.1vw, 1.8rem);
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 0.2rem;
+  gap: 0.6rem;
   min-width: 0;
-  padding: 0 0.5rem;
+  padding: 1.2rem 1rem 1.4rem;
   text-align: center;
 }
 .podiumCard:nth-child(2) {
   --metal: #505f6d;
-  --name-size: clamp(1.3rem, 2.15vw, 1.9rem);
-  --trophy-size: 4.75rem;
-  padding-top: 0.75rem;
 }
 .podiumCard:nth-child(3) {
   --metal: #824721;
-  --name-size: clamp(1.05rem, 1.55vw, 1.35rem);
-  --trophy-size: 4rem;
-  padding-top: 1.5rem;
 }
-.trophy {
+.rankCoin {
+  display: block;
+  flex: none;
+  width: 5rem;
+  height: 5rem;
+  background-image: url("/home/rank-coins.png");
+  background-repeat: no-repeat;
+  background-size: 300% 100%;
+  filter: drop-shadow(0 0.2rem 0.35rem #44331f35);
+}
+.podiumCard:nth-child(1) .rankCoin { background-position: 0% center; }
+.podiumCard:nth-child(2) .rankCoin { background-position: 50% center; }
+.podiumCard:nth-child(3) .rankCoin { background-position: 100% center; }
+.podiumCard:nth-child(n + 4) .rankCoin { display: none; }
+.stage[data-standings] .weeklyEmpty {
+  flex: 1 1 0;
+  min-height: 0;
   display: grid;
   place-items: center;
-  width: var(--trophy-size);
-  aspect-ratio: 1;
-}
-.trophy img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 6px 5px #6b431e26);
-}
-.podiumCard:nth-child(2) .trophy img {
-  filter: grayscale(1) brightness(1.1) drop-shadow(0 5px 4px #35465726);
-}
-.podiumCard:nth-child(3) .trophy img {
-  filter: saturate(0.65) sepia(0.35) brightness(0.8) drop-shadow(0 4px 3px #6b431e26);
 }
 .podiumCopy {
   display: grid;
@@ -734,9 +730,9 @@
 }
 .place {
   color: var(--metal);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
+  font-size: 0.62rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 .templeName {
@@ -746,30 +742,20 @@
 @media (max-width: 640px) {
   .podium {
     grid-template-columns: minmax(0, 26rem);
-    padding-inline: clamp(1.5rem, 7vw, 2.1rem);
+    padding-inline: 1rem;
     gap: 0.9rem;
   }
   .podiumCard {
-    --name-size: clamp(1.8rem, 7.2vw, 2.7rem);
-    --trophy-size: clamp(3.5rem, 15vw, 5.5rem);
-    grid-template-columns: clamp(3.5rem, 15vw, 5.5rem) minmax(0, 1fr);
+    --name-size: clamp(1.1rem, 5vw, 1.55rem);
+    grid-template-columns: 3.5rem minmax(0, 1fr);
     align-items: center;
     justify-items: start;
-    padding: 0;
-    gap: 0.4rem;
+    padding: 0.85rem 0.7rem;
+    gap: 0.65rem;
     text-align: left;
   }
-  .podiumCard:nth-child(2) {
-    --name-size: clamp(1.4rem, 5.5vw, 2rem);
-    --trophy-size: clamp(3rem, 13vw, 4.75rem);
-  }
-  .podiumCard:nth-child(3) {
-    --name-size: clamp(1.1rem, 4.3vw, 1.5rem);
-    --trophy-size: clamp(2.5rem, 11vw, 4rem);
-  }
-  .podiumCard .trophy {
-    justify-self: center;
-  }
+  .rankCoin { width: 3.5rem; height: 3.5rem; }
+
 }
 .stage[data-standings] .arrow {
   inset-block-start: 50%;

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Mail, Phone, UserRound } from "lucide-react";
 import { TempleTeams } from "@/components/temple-teams";
 import type { Content, MonthlyTarget, Temple, TempleTeam } from "@/lib/data";
 import { Empty } from "@/components/ui";
@@ -8,6 +8,8 @@ import { TestimonialCard } from "@/components/testimonial-card";
 import { TestimonialRail } from "@/components/testimonial-rail";
 import { booksForMonth, monthKey } from "@/lib/campaign";
 import { monthLabel } from "@/lib/dates";
+import { contactName, phoneLink } from "@/lib/marathon";
+import type { MarathonEntry } from "@/lib/marathon-data";
 import {
   isMediaStory,
   isTestimonialStory,
@@ -35,6 +37,7 @@ function when(iso: string | null) {
 
 export function TempleProfile({
   temple,
+  contact,
   content,
   year,
   monthlyTargets = [],
@@ -42,6 +45,7 @@ export function TempleProfile({
   teams = [],
 }: {
   temple: Temple;
+  contact?: MarathonEntry;
   content: Content[];
   year: number;
   monthlyTargets?: MonthlyTarget[];
@@ -61,6 +65,27 @@ export function TempleProfile({
     .sort((a, b) => Number(a.month) - Number(b.month));
   return (
     <div className="temple-profile">
+      <section>
+        <h2>Contact Us</h2>
+        {contact ? (
+          <dl className="temple-contact-card">
+            <div className="temple-contact-person">
+              <dt><UserRound aria-hidden="true" /> Temple contact</dt>
+              <dd>{contact.spoc ? contactName(contact.spoc) : "Details pending"}</dd>
+            </div>
+            <div>
+              <dt><Phone aria-hidden="true" /> Phone</dt>
+              <dd>{contact.phone ? <a href={phoneLink(contact)}>{contact.phone}<ArrowUpRight aria-hidden="true" /></a> : "Details pending"}</dd>
+            </div>
+            <div>
+              <dt><Mail aria-hidden="true" /> Email</dt>
+              <dd>{contact.email ? <a href={`mailto:${contact.email}`}>{contact.email}<ArrowUpRight aria-hidden="true" /></a> : "Details pending"}</dd>
+            </div>
+          </dl>
+        ) : (
+          <p>Contact details pending.</p>
+        )}
+      </section>
       <section>
         <h2>Monthly targets · {year}</h2>
         {months.length ? (

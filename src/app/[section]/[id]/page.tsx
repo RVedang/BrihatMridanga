@@ -84,7 +84,10 @@ export default async function Detail({
       section === "temples" ? data.temples.find((t) => t.id === id) : null;
     if (!annual && !campaign && !temple) notFound();
     const isMarathon = campaign?.name === marathonName && !campaign.temple_id;
-    const entries = isMarathon ? await marathonDirectory() : [];
+    const entries = isMarathon || temple ? await marathonDirectory() : [];
+    const templeContact = temple
+      ? entries.find((entry) => entry.temple_id === temple.id)
+      : undefined;
     const starts = entries
       .flatMap((e) => (e.starts_on ? [e.starts_on] : []))
       .sort();
@@ -285,24 +288,54 @@ export default async function Detail({
             )
           ) : (
             campaign?.description ||
-            "Year-round distribution outside special campaigns. These figures cover the Whole-Year Marathon campaign only."
+            (isMarathon
+              ? "See when each participating temple holds its marathon and how many books were distributed during the campaign."
+              : "Year-round distribution outside special campaigns. These figures cover the Whole-Year Marathon campaign only.")
           )}
         </PageIntro>
         {isMarathon && (
-          <section className="panel">
-            <h2>Participating temple dates</h2>
-            <dl>
-              {entries.map((entry) => (
-                <div key={entry.temple_id}>
-                  <dt>{entry.name}</dt>
-                  <dd>
-                    {entry.starts_on && entry.ends_on
-                      ? `${dateLabel(entry.starts_on)} – ${dateLabel(entry.ends_on)}`
-                      : "Dates pending"}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+          <section className="panel marathon-schedule" aria-labelledby="temple-schedule">
+            <h2 id="temple-schedule">Participating temple dates</h2>
+            {entries.length ? (
+                <>
+                <div
+                  className="marathon-schedule-scroll"
+                  role="region"
+                  aria-labelledby="temple-schedule"
+                  tabIndex={entries.length > 10 ? 0 : undefined}
+                >
+                  <table aria-labelledby="temple-schedule">
+                    <thead>
+                      <tr>
+                        <th scope="col">Temple</th>
+                        <th scope="col">Starts</th>
+                        <th scope="col">Ends</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {entries.map((entry) => (
+                        <tr key={entry.temple_id}>
+                          <th scope="row">{entry.name}</th>
+                          {entry.starts_on && entry.ends_on ? (
+                            <>
+                              <td><time dateTime={entry.starts_on}>{dateLabel(entry.starts_on)}</time></td>
+                              <td><time dateTime={entry.ends_on}>{dateLabel(entry.ends_on)}</time></td>
+                            </>
+                          ) : (
+                            <td colSpan={2} className="marathon-schedule-pending">Dates pending</td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                </table>
+              </div>
+              {entries.length > 10 && (
+                <p className="marathon-schedule-note">Scroll to see all {entries.length} temples.</p>
+              )}
+              </>
+            ) : (
+              <p>The temple schedule is currently unavailable.</p>
+            )}
           </section>
         )}
         <DateFilter
@@ -380,6 +413,7 @@ export default async function Detail({
             {temple && (
               <TempleProfile
                 temple={temple}
+                contact={templeContact}
                 content={data.content}
                 year={targetYear}
                 monthlyTargets={data.monthlyTargets.filter(

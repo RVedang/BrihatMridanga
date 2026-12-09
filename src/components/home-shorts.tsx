@@ -5,10 +5,13 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import styles from "./home-shorts.module.css";
 
 const shorts = [
-  { id: "EOGwyPpm870", title: "Read the books and make your life successful" },
-  { id: "DszvstfJx80", title: "22 November 2026" },
-  { id: "dDebC_Wxh28", title: "Distribute books… distribute books… distribute books!" },
-  { id: "Zef3yW9E8Wc", title: "One word can change life" },
+  { id: "EOGwyPpm870", title: "Your Next Chapter Might Begin on This Page" },
+  { id: "DszvstfJx80", title: "One Verse. An Entirely Different You?" },
+  { id: "dDebC_Wxh28", title: "Why Did He Keep Saying ‘Distribute Books’?" },
+  { id: "Zef3yW9E8Wc", title: "How Much Can One Word Really Change?" },
+  { id: "5N2s9fY1pdY", title: "Want Krishna to Notice You?" },
+  { id: "f02bB96ZgnA", title: "What Meant Everything to Prabhupada?" },
+  { id: "RBMdaJGzrGA", title: "What Makes Someone a Vaishnava? Look Closer." },
 ];
 
 export function HomeShorts() {
@@ -70,9 +73,10 @@ export function HomeShorts() {
           }}
         >
           {shorts.map((short, index) => {
-            const slot = (index - selectedIndex + shorts.length) % shorts.length;
+            const offset = (index - selectedIndex + shorts.length) % shorts.length;
+            const slot = offset === shorts.length - 1 ? 3 : offset > 2 ? 4 : offset;
             return (
-              <div key={short.id} className={styles.card} data-slot={slot}>
+              <div key={short.id} className={styles.card} data-slot={slot} hidden={slot === 4}>
                 {slot === 0 && playerOpen ? (
                   <iframe
                     src={`https://www.youtube.com/embed/${short.id}?autoplay=1&playsinline=1&rel=0`}

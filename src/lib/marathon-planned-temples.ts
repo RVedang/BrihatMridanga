@@ -127,7 +127,7 @@ export const plannedMarathonTemples: MarathonTemple[] = [
     "phone": "9678008916"
   },
   {
-    "name": "HKM Bhilai",
+    "name": "HKM Bhilai-Raipur",
     "city": "Bhilai",
     "country": "India",
     "lat": 21.20919,
@@ -215,16 +215,6 @@ export const plannedMarathonTemples: MarathonTemple[] = [
     "spoc": "Madhavendra Puri Pr",
     "email": "",
     "phone": "6366713753"
-  },
-  {
-    "name": "HKM Raipur",
-    "city": "Raipur",
-    "country": "India",
-    "lat": 21.23333,
-    "lon": 81.63333,
-    "spoc": "Gaura Gopala Pr",
-    "email": "gaurgopaldasa@gmail.com",
-    "phone": "9755098617"
   },
   {
     "name": "HKM Vadodara",
@@ -327,16 +317,6 @@ export const plannedMarathonTemples: MarathonTemple[] = [
     "phone": "9555750877"
   },
   {
-    "name": "HKM Coimbatore",
-    "city": "Coimbatore",
-    "country": "India",
-    "lat": 11.00555,
-    "lon": 76.96612,
-    "spoc": "Arun Kumar Subramanian",
-    "email": "arunantha@gmail.com",
-    "phone": "9843870641"
-  },
-  {
     "name": "HKM Penang",
     "city": "Penang",
     "country": "Malaysia",
@@ -345,16 +325,6 @@ export const plannedMarathonTemples: MarathonTemple[] = [
     "spoc": "Tushta Gaurang Dasa",
     "email": "tustagauranga@gmail.com",
     "phone": "(60) 16-4103037"
-  },
-  {
-    "name": "HKM Dharmapuri",
-    "city": "Dharmapuri",
-    "country": "India",
-    "lat": 12.1277,
-    "lon": 78.15794,
-    "spoc": "Sharadendu Krishna Pr",
-    "email": "sdkd@iskconbangalore.org",
-    "phone": "9606916275"
   },
   {
     "name": "HKM Trichy",

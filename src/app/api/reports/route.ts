@@ -1,13 +1,13 @@
 import { formatPoints, weeklyCategories } from "@/lib/weekly-distribution";
 import { weeklyCategoryLabels } from "@/lib/weekly-distribution";
+import { scores, dashboard, type Dashboard } from "@/lib/data";
 import {
-  scores,
-  dashboard,
-  publicData,
-  type Campaign,
-  type Dashboard,
-} from "@/lib/data";
-import { todayIn, validateRange } from "@/lib/dates";
+  todayIn,
+  validateRange,
+  dateLabel,
+  shiftDate,
+  validDate,
+} from "@/lib/dates";
 import { cellsToPdf } from "@/lib/report-pdf";
 
 const uuid = /^[0-9a-f-]{36}$/i;
@@ -36,10 +36,13 @@ export async function GET(request: Request) {
     centre = q.get("centre") || undefined,
     country = (q.get("country") || "").slice(0, 120) || undefined,
     category = q.get("category") || undefined,
+    week = q.get("week") || undefined,
     view = q.get("view") || "weekly",
     format = q.get("format") || "csv",
     spreadsheet = format === "xls",
     pdf = format === "pdf";
+  if (week && !validDate(week))
+    return new Response("Invalid week", { status: 400 });
   if (campaign && !uuid.test(campaign))
     return new Response("Invalid campaign", { status: 400 });
   if (temple && !uuid.test(temple))
@@ -63,7 +66,7 @@ export async function GET(request: Request) {
   let cells: unknown[][];
   if (view === "full") {
     if (!dash) return new Response("Dashboard unavailable", { status: 503 });
-    cells = workbook(dash, range, await publicMeta());
+    cells = workbook(dash, range);
   } else if (view === "temples" && !filtered && !dash) {
     const rows = await scores(range.start, range.end, campaign, centre);
     cells = [
@@ -94,7 +97,14 @@ export async function GET(request: Request) {
     if (!dash) return new Response("Dashboard unavailable", { status: 503 });
     const table = tables[view];
     if (!table) return new Response("Unknown view", { status: 400 });
-    const [header, rows] = table(dash);
+    const [header, rows] = table(
+      view === "weekly" && week
+        ? {
+            ...dash,
+            weekly: dash.weekly.filter((row) => row.week_start === week),
+          }
+        : dash,
+    );
     const scope = [
       range.start,
       range.end,
@@ -165,13 +175,21 @@ function excelXml(cells: unknown[][]) {
   const rows = cells
     .map((row) => `<Row>${row.map(cell).join("")}</Row>`)
     .join("");
+  const columnCount = Math.max(1, ...cells.map((row) => row.length));
+  const columns = Array.from({ length: columnCount }, (_, index) => {
+    const length = Math.max(
+      5,
+      ...cells.map((row) => String(row[index] ?? "").length),
+    );
+    return `<Column ss:AutoFitWidth="0" ss:Width="${Math.min(230, Math.max(38, length * 5.2 + 12))}"/>`;
+  }).join("");
   return (
     `<?xml version="1.0" encoding="UTF-8"?>` +
     `<?mso-application progid="Excel.Sheet"?>` +
     `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ` +
     `xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">` +
     `<Styles><Style ss:ID="points"><NumberFormat ss:Format="0.00"/></Style></Styles>` +
-    `<Worksheet ss:Name="Reports"><Table>${rows}</Table></Worksheet>` +
+    `<Worksheet ss:Name="Reports"><Table>${columns}${rows}</Table></Worksheet>` +
     `</Workbook>`
   );
 }
@@ -182,47 +200,61 @@ const tables: Record<string, Table> = {
   weekly: (d) => [
     [
       "Temple",
-      "Week beginning",
+      "Reporting week",
       ...weeklyCategories.map((c) => c[1]),
       ...measure,
       "Category breakdown pending",
     ],
-    d.weekly.map((r) => [
-      r.temple_name,
-      r.week_start,
-      ...weeklyCategories.map(([k]) => r[k]),
-      r.books,
-      r.sets,
-      formatPoints(r.points),
-      r.pending,
-    ]),
+    [...d.weekly]
+      .sort(
+        (a, b) =>
+          Number(b.points) - Number(a.points) ||
+          a.temple_name.localeCompare(b.temple_name),
+      )
+      .map((r) => [
+        r.temple_name,
+        `${dateLabel(r.week_start)} – ${dateLabel(shiftDate(r.week_start, 0, 6))}`,
+        ...weeklyCategories.map(([k]) => r[k]),
+        r.books,
+        r.sets,
+        formatPoints(r.points),
+        r.pending,
+      ]),
   ],
   temples: (d) => [
     ["Rank", "Temple", "Country", ...measure, "Reports", "Incomplete reports"],
-    d.by_temple.map((r, i) => [
-      i + 1,
-      r.temple_name,
-      r.country,
-      r.books,
-      r.sets,
-      formatPoints(r.points),
+    [...d.by_temple]
+      .sort(
+        (a, b) =>
+          Number(b.points) - Number(a.points) ||
+          a.temple_name.localeCompare(b.temple_name),
+      )
+      .map((r, i) => [
+        i + 1,
+        r.temple_name,
+        r.country,
+        r.books,
+        r.sets,
+        formatPoints(r.points),
 
-      r.reports,
-      r.incomplete_reports,
-    ]),
+        r.reports,
+        r.incomplete_reports,
+      ]),
   ],
   countries: (d) => [
     ["Rank", "Country", ...measure, "Temples", "Reports"],
-    d.by_country.map((r, i) => [
-      i + 1,
-      r.country,
-      r.books,
-      r.sets,
-      formatPoints(r.points),
+    [...d.by_country]
+      .sort((a, b) => Number(b.points) - Number(a.points))
+      .map((r, i) => [
+        i + 1,
+        r.country,
+        r.books,
+        r.sets,
+        formatPoints(r.points),
 
-      r.temples,
-      r.reports,
-    ]),
+        r.temples,
+        r.reports,
+      ]),
   ],
   centres: (d) => [
     ["Rank", "Center", "Temple", "Country", ...measure, "Reports"],
@@ -286,33 +318,38 @@ const tables: Record<string, Table> = {
   ],
   monthly: (d) => [
     ["Month", ...measure, "Reports"],
-    d.by_month.map((r) => [
-      r.month,
-      r.books,
-      r.sets,
-      formatPoints(r.points),
-      r.reports,
-    ]),
+    [...d.by_month]
+      .sort((a, b) => Number(b.points) - Number(a.points))
+      .map((r) => [
+        r.month,
+        r.books,
+        r.sets,
+        formatPoints(r.points),
+        r.reports,
+      ]),
   ],
   yearly: (d) => [
     ["Year", ...measure, "Reports"],
-    d.by_year.map((r) => [
-      r.year,
-      r.books,
-      r.sets,
-      formatPoints(r.points),
-      r.reports,
-    ]),
+    d.by_month
+      .reduce<Dashboard["by_year"]>((result, month) => {
+        const year = Number(month.month.slice(0, 4));
+        const existing = result.find((row) => Number(row.year) === year);
+        if (existing) {
+          existing.books = Number(existing.books) + Number(month.books);
+          existing.sets = Number(existing.sets) + Number(month.sets);
+          existing.points = Number(existing.points) + Number(month.points);
+          existing.reports = Number(existing.reports) + Number(month.reports);
+        } else result.push({ ...month, year });
+        return result;
+      }, [])
+      .sort((a, b) => Number(b.points) - Number(a.points))
+      .map((r) => [r.year, r.books, r.sets, formatPoints(r.points), r.reports]),
   ],
   daily: (d) => [
     ["Date", ...measure, "Reports"],
-    (d.by_day || []).map((r) => [
-      r.day,
-      r.books,
-      r.sets,
-      formatPoints(r.points),
-      r.reports,
-    ]),
+    [...(d.by_day || [])]
+      .sort((a, b) => Number(b.points) - Number(a.points))
+      .map((r) => [r.day, r.books, r.sets, formatPoints(r.points), r.reports]),
   ],
   campaigns: (d) => [
     ["Type", "Campaign", "Temple", "Temples", ...measure, "Reports"],
@@ -334,95 +371,15 @@ function section(title: string, table: [string[], unknown[][]]): unknown[][] {
   return [[title], table[0], ...table[1], []];
 }
 
-async function publicMeta() {
-  const data = await publicData();
-  return {
-    names: Object.fromEntries(data.temples.map((t) => [t.id, t.name])),
-    campaigns: data.campaigns,
-  };
-}
-
-function campaignRows(
-  catalog: Campaign[],
-  reported: NonNullable<Dashboard["by_campaign"]>,
-  regional: boolean,
-) {
-  const stats = new Map(reported.map((row) => [row.campaign_id, row]));
-  const listed = catalog.filter((campaign) =>
-    regional ? Boolean(campaign.temple_id) : !campaign.temple_id,
-  );
-  const rows = listed.map(
-    (campaign) =>
-      stats.get(campaign.id) || {
-        campaign_id: campaign.id,
-        campaign_name: campaign.name,
-        fallback_year: campaign.fallback_year,
-        temple_id: campaign.temple_id,
-        books: 0,
-        sets: 0,
-        points: 0,
-
-        reports: 0,
-        temples: 0,
-      },
-  );
-  for (const row of reported) {
-    if (regional ? row.temple_id : !row.temple_id) {
-      if (!rows.some((item) => item.campaign_id === row.campaign_id))
-        rows.push(row);
-    }
-  }
-  return rows.sort(
-    (a, b) =>
-      Number(b.books) - Number(a.books) ||
-      a.campaign_name.localeCompare(b.campaign_name),
-  );
-}
-
-function campaignGroups(
-  d: Dashboard,
-  names: Record<string, string>,
-  catalog: Campaign[],
-) {
-  const reported = d.by_campaign || [];
-  const movement = campaignRows(catalog, reported, false);
-  const regional = campaignRows(catalog, reported, true);
-  return {
-    movement: [
-      ["Campaign", "Temples", ...measure, "Reports"],
-      movement.map((r) => [
-        r.campaign_name,
-        r.temples,
-        r.books,
-        r.sets,
-        formatPoints(r.points),
-
-        r.reports,
-      ]),
-    ] as [string[], unknown[][]],
-    regional: [
-      ["Campaign", "Temple", ...measure, "Reports"],
-      regional.map((r) => [
-        r.campaign_name,
-        names[r.temple_id || ""] || "",
-        r.books,
-        r.sets,
-        formatPoints(r.points),
-
-        r.reports,
-      ]),
-    ] as [string[], unknown[][]],
-  };
-}
-
 function workbook(
   d: Dashboard,
   range: { start: string; end: string },
-  meta: { names: Record<string, string>; campaigns: Campaign[] },
 ): unknown[][] {
-  const campaigns = campaignGroups(d, meta.names, meta.campaigns);
   return [
     [`Brihat Mridanga reports ${range.start} to ${range.end}`],
+    [
+      "Weekly totals are included by week-ending date; partial weeks are not split.",
+    ],
     ["Measure", "Value"],
     ["Books", d.totals.books],
     ["Sets", d.totals.sets],
@@ -430,19 +387,17 @@ function workbook(
     ["Temples", d.totals.temples],
     ["Countries", d.totals.countries],
     [],
-    ["Year-over-year"],
-    ["Measure", "This period", "Previous period"],
-    ["Books", d.totals.books, d.previous.books],
-    ["Sets", d.totals.sets, d.previous.sets],
-    ["Points", formatPoints(d.totals.points), formatPoints(d.previous.points)],
-    [],
     ...section("Weekly distributions", tables.weekly(d)),
-    ...section("Regional summaries", tables.countries(d)),
+    ...section("Country summary", tables.countries(d)),
     ...section("Temple performance", tables.temples(d)),
-    ...section("Daily reports", tables.daily(d)),
+    ...(d.by_day?.length
+      ? [
+          [
+            "Daily records: actual distribution dates only; excludes weekly-only submissions and may differ from summary totals.",
+          ],
+          ...section("Daily records", tables.daily(d)),
+        ]
+      : []),
     ...section("Monthly reports", tables.monthly(d)),
-    ...section("Movement-wide campaigns", campaigns.movement),
-    ...section("Regional campaigns", campaigns.regional),
-    ...section("Yearly table", tables.yearly(d)),
   ];
 }

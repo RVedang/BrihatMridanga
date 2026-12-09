@@ -177,7 +177,7 @@ function DashboardBody({
   csv: (view: string) => string;
   temple?: string;
 }) {
-  const { totals, all_time, previous } = dash;
+  const { totals, previous } = dash;
   const months = monthsBetween(filters.start, filters.end);
   const monthly = months.map((m) => ({
     label: monthLabel(m),
@@ -232,7 +232,10 @@ function DashboardBody({
     <>
 
       <div className="kpis">
-        <div className="stat-card kpi"><span>Points</span><strong>{formatPoints(totals.points)}</strong></div>
+        <div className="stat-card kpi points-kpi">
+          <span className="stat-label">Points</span>
+          <strong className="stat-value">{formatPoints(totals.points)}</strong>
+        </div>
         <Kpi
           label="Books distributed"
           value={Number(totals.books)}
@@ -243,15 +246,6 @@ function DashboardBody({
           } reported separately`}
           delta={delta(Number(totals.books), Number(previous.books))}
           deltaLabel={`vs ${dateLabel(previous.start)} – ${dateLabel(previous.end)}`}
-        />
-        <Kpi
-          label="All-time books"
-          value={Number(all_time.books)}
-          sub={
-            all_time.first_date
-              ? `Since ${dateLabel(all_time.first_date)} · ${number(Number(all_time.reports))} reports`
-              : "No reports yet"
-          }
         />
         <Kpi
           label="Sets Distributed"

@@ -1,7 +1,8 @@
 "use client";
 import { formatPoints, weeklyCategories } from "@/lib/weekly-distribution";
-import { useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FileSpreadsheet, FileText, Table } from "lucide-react";
 import type {
   Campaign,
@@ -11,8 +12,8 @@ import type {
   Score,
   Temple,
 } from "@/lib/data";
-import { dateLabel, monthLabel } from "@/lib/dates";
-import { number, ScoreTable, Stats } from "@/components/ui";
+import { dateLabel, monthLabel, shiftDate, todayIn } from "@/lib/dates";
+import { number } from "@/components/ui";
 import { TableScroll } from "@/components/table-scroll";
 import { CampaignSelect } from "@/components/campaign-select";
 import { Select } from "@/components/select";
@@ -41,9 +42,49 @@ export function ReportFilters({
   centres: RecordItem[];
   countries: string[];
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const router = useRouter();
   const [countryName, setCountryName] = useState(country || "");
   const [templeId, setTempleId] = useState(temple || "");
   const [centreId, setCentreId] = useState(centre || "");
+  const [campaignId, setCampaignId] = useState(campaign || "");
+  const [range, setRange] = useState({ start, end });
+  const [presetVersion, setPresetVersion] = useState(0);
+  const currentToday = todayIn();
+  const [activePreset, setActivePreset] = useState(
+    start === `${currentToday.slice(0, 4)}-01-01` &&
+      end === `${currentToday.slice(0, 4)}-12-31`
+      ? "year"
+      : start === `${currentToday.slice(0, 7)}-01` &&
+          end ===
+            new Date(
+              Date.UTC(
+                Number(currentToday.slice(0, 4)),
+                Number(currentToday.slice(5, 7)),
+                0,
+              ),
+            )
+              .toISOString()
+              .slice(0, 10)
+        ? "month"
+        : "",
+  );
+  const selectRange = (next: { start: string; end: string }, apply = false) => {
+    if (apply && formRef.current) {
+      const params = new URLSearchParams();
+      new FormData(formRef.current).forEach((value, key) => {
+        if (typeof value === "string" && value) params.set(key, value);
+      });
+      params.set("start", next.start);
+      params.set("end", next.end);
+      router.push(`/reports?${params.toString()}`, { scroll: false });
+      return;
+    }
+    setRange(next);
+    setPresetVersion((value) => value + 1);
+  };
+  const today = todayIn();
+  const chosenCampaign = campaigns.find((c) => c.id === campaignId);
   const templesShown = countryName
     ? temples.filter((t) => t.country === countryName)
     : temples;
@@ -57,6 +98,7 @@ export function ReportFilters({
   return (
     <form
       method="get"
+      ref={formRef}
       className="filter-bar report-filters no-print"
       aria-label="Report filters"
     >
@@ -70,6 +112,7 @@ export function ReportFilters({
           onChange={(e) => {
             const next = e.target.value;
             setCountryName(next);
+            setCampaignId("");
             const current = temples.find((t) => t.id === templeId);
             if (next && current && current.country !== next) {
               setTempleId("");
@@ -95,6 +138,7 @@ export function ReportFilters({
           onChange={(e) => {
             setTempleId(e.target.value);
             setCentreId("");
+            setCampaignId("");
           }}
         >
           {templesShown.map((t) => (
@@ -131,18 +175,95 @@ export function ReportFilters({
           temple={
             templesShown.some((t) => t.id === templeId) ? templeId : undefined
           }
-          value={campaign}
+          value={campaignId}
+          onChange={setCampaignId}
         />
       </label>
       <div className="filter-dates">
-        <DateRangeFields start={start} end={end} />
+        <div className="report-date-controls">
+          <div
+            className="report-presets"
+            role="group"
+            aria-label="Date shortcuts"
+          >
+            <button
+              type="button"
+              aria-pressed={activePreset === "month"}
+              onClick={() => (
+                setActivePreset("month"),
+                selectRange(
+                  {
+                    start: `${today.slice(0, 7)}-01`,
+                    end: new Date(
+                      Date.UTC(
+                        Number(today.slice(0, 4)),
+                        Number(today.slice(5, 7)),
+                        0,
+                      ),
+                    )
+                      .toISOString()
+                      .slice(0, 10),
+                  },
+                  true,
+                )
+              )}
+            >
+              This month
+            </button>
+            <button
+              type="button"
+              aria-pressed={activePreset === "year"}
+              onClick={() => (
+                setActivePreset("year"),
+                selectRange(
+                  {
+                    start: `${today.slice(0, 4)}-01-01`,
+                    end: `${today.slice(0, 4)}-12-31`,
+                  },
+                  true,
+                )
+              )}
+            >
+              This year
+            </button>
+            <button
+              type="button"
+              aria-pressed={activePreset === "campaign"}
+              disabled={!chosenCampaign?.starts_on || !chosenCampaign?.ends_on}
+              onClick={() =>
+                chosenCampaign &&
+                (setActivePreset("campaign"),
+                selectRange({
+                  start: chosenCampaign.starts_on,
+                  end: chosenCampaign.ends_on,
+                }))
+              }
+            >
+              Campaign period
+            </button>
+            <span>Or choose custom dates below</span>
+          </div>
+          <DateRangeFields
+            key={presetVersion}
+            start={range.start}
+            end={range.end}
+          />
+        </div>
         <button className="button" type="submit">
-          Apply
+          Apply filters
         </button>
       </div>
     </form>
   );
 }
+
+const reportTabs = [
+  ["temples", "Temple performance"],
+  ["weekly", "Weekly reports"],
+  ["monthly", "Monthly trends"],
+  ["countries", "Country summary"],
+] as const;
+type ReportTab = (typeof reportTabs)[number][0] | "daily";
 
 export function ReportsView({
   start,
@@ -155,8 +276,6 @@ export function ReportsView({
   exportXls,
   exportPdf,
   scope,
-  temples = [],
-  catalogCampaigns = [],
 }: {
   start: string;
   end: string;
@@ -171,347 +290,425 @@ export function ReportsView({
   temples?: Temple[];
   catalogCampaigns?: Campaign[];
 }) {
-  const [campaignKind, setCampaignKind] = useState<"movement" | "regional">(
-    "movement",
-  );
+  const [tab, setTab] = useState<ReportTab>("temples");
+  const [allReports, setAllReports] = useState(false);
+  const [week, setWeek] = useState("");
+  const tabs: readonly (readonly [ReportTab, string])[] = days.length
+    ? [...reportTabs, ["daily", "Daily records"]]
+    : reportTabs;
   const totals = dash?.totals;
-  const previous = dash?.previous;
-  const months = dash?.by_month || [];
-  const years = dash?.by_year || [];
-  const campaigns = dash?.by_campaign || [];
-  const movementCampaigns = fillCampaignRows(
-    catalogCampaigns,
-    campaigns,
-    false,
+  const ranked = [...rows].sort(
+    (a, b) =>
+      Number(b.points) - Number(a.points) ||
+      a.temple_name.localeCompare(b.temple_name),
   );
-  const regionalCampaigns = fillCampaignRows(catalogCampaigns, campaigns, true);
-  const countries = dash?.by_country || [];
+  const total = (key: "books" | "sets" | "points") =>
+    totals?.[key] ?? rows.reduce((sum, row) => sum + Number(row[key] || 0), 0);
+  const download = (href: string) => {
+    const [path, query] = href.split("?");
+    const params = new URLSearchParams(query);
+    params.set("view", allReports ? "full" : tab);
+    if (!allReports && tab === "weekly" && week) params.set("week", week);
+    return `${path}?${params}`;
+  };
   return (
     <>
-      <div className="reports-toolbar no-print">
-        <p className="period-chip">{scope}</p>
-        <div className="export-bar">
-          <a className="button secondary" href={exportCsv}>
-            <FileSpreadsheet size={16} strokeWidth={1.7} /> CSV
-          </a>
-          <a className="button secondary" href={exportXls}>
-            <Table size={16} strokeWidth={1.7} /> Spreadsheet
-          </a>
-          <a className="button secondary" href={exportPdf} download>
-            <FileText size={16} strokeWidth={1.7} /> PDF
-          </a>
-        </div>
-      </div>
-      <section className="report-panel" id="global">
-        <div className="report-panel-head">
-          <p className="eyebrow">Overview</p>
-          <h2>Global summary</h2>
-        </div>
-        <Stats rows={rows} connected={connected} />
-      </section>
-      <section className="report-panel">
-        <h2>Weekly distributions</h2>
-        <ReportTable
-          columns={[
-            "Temple",
-            "Week beginning",
-            ...weeklyCategories.map((c) => c[1]),
-            "Total books distributed",
-            "Total sets distributed",
-            "Points",
-            "Category breakdown pending",
-          ]}
-          rows={(dash?.weekly || []).map((r) => [
-            r.temple_name,
-            r.week_start,
-            ...weeklyCategories.map(([k]) => number(r[k])),
-            number(r.books),
-            number(r.sets),
-            formatPoints(r.points),
-            number(r.pending),
-          ])}
-          empty="No weekly reports in this period."
-        />
-      </section>
-      <section className="report-panel" id="yoy">
-        <div className="report-panel-head">
-          <p className="eyebrow">Comparison</p>
-          <h2>Year-over-year</h2>
-        </div>
-        {previous ? (
-          <>
-            <div className="stats">
-              <div>
-                <span>Books this period</span>
-                <strong>{number(Number(totals?.books || 0))}</strong>
-                <small>
-                  vs {number(Number(previous.books))} in{" "}
-                  {dateLabel(previous.start)} – {dateLabel(previous.end)}
-                  {yoy(Number(totals?.books || 0), Number(previous.books))}
-                </small>
-              </div>
-              <div>
-                <span>Sets this period</span>
-                <strong>{number(Number(totals?.sets || 0))}</strong>
-                <small>
-                  vs {number(Number(previous.sets))} previous period
-                  {yoy(Number(totals?.sets || 0), Number(previous.sets))}
-                </small>
-              </div>
-              <div>
-                <span>Reports this period</span>
-                <strong>{number(Number(totals?.reports || 0))}</strong>
-                <small>
-                  {dateLabel(start)} – {dateLabel(end)}
-                </small>
-              </div>
+      <p className="report-scope">{scope}</p>
+      <section
+        className="report-panel report-overview"
+        aria-label="Selected period summary"
+      >
+        <div className="stats">
+          {[
+            [
+              "Points",
+              formatPoints(total("points")),
+              "From reports in this period",
+            ],
+            [
+              "Books distributed",
+              number(total("books")),
+              "Individual books and magazines",
+            ],
+            [
+              "Sets distributed",
+              number(total("sets")),
+              "Counted separately from books",
+            ],
+            [
+              "Reporting temples",
+              number(totals?.temples ?? rows.length),
+              "With reports in this period",
+            ],
+          ].map(([label, value, note]) => (
+            <div key={label}>
+              <span>{label}</span>
+              <strong>{connected ? value : "—"}</strong>
+              <small>{note}</small>
             </div>
-            <ReportTable
-              columns={["Year", "Books", "Sets", "Points", "Reports"]}
-              rows={years.map((r) => [
-                String(r.year),
-                number(Number(r.books)),
-                number(Number(r.sets)),
-                formatPoints(r.points),
-
-                number(Number(r.reports)),
-              ])}
-              empty="No yearly figures yet."
-            />
-          </>
-        ) : (
-          <p className="chart-empty">
-            Year-over-year comparison is available once dashboard reporting is
-            connected.
+          ))}
+        </div>
+        <p className="report-help">
+          Totals include complete reporting weeks whose ending date falls
+          between {dateLabel(start)} and {dateLabel(end)}. Partial weeks are not
+          split into daily estimates.
+        </p>
+        {!!totals?.incomplete_reports && (
+          <p className="report-help">
+            Some reports have totals without a complete category breakdown.
           </p>
         )}
       </section>
-      <section className="report-panel" id="regional">
-        <div className="report-panel-head">
-          <p className="eyebrow">By country</p>
-          <h2>Regional summaries</h2>
-        </div>
-        <ReportTable
-          columns={["Country", "Temples", "Books", "Sets", "Points", "Reports"]}
-          rows={countries.map((r) => [
-            r.country,
-            number(Number(r.temples)),
-            number(Number(r.books)),
-            number(Number(r.sets)),
-            formatPoints(r.points),
-
-            number(Number(r.reports)),
-          ])}
-          empty="No country figures for this filter."
-        />
-      </section>
-      <section className="report-panel" id="temples">
-        <div className="report-panel-head">
-          <p className="eyebrow">By temple</p>
-          <h2>Temple performance</h2>
-        </div>
-        <ScoreTable rows={rows} />
-      </section>
-      <section className="report-panel" id="daily">
-        <div className="report-panel-head">
-          <p className="eyebrow">Day by day</p>
-          <h2>Daily reports</h2>
-        </div>
-        <ReportTable
-          columns={["Date", "Books", "Sets", "Points", "Reports"]}
-          rows={days.map((r) => [
-            dateLabel(String(r.day).slice(0, 10)),
-            number(Number(r.books)),
-            number(Number(r.sets)),
-            formatPoints(r.points),
-
-            number(Number(r.reports)),
-          ])}
-          empty="No daily reports in this range."
-        />
-      </section>
-      <section className="report-panel" id="monthly">
-        <div className="report-panel-head">
-          <p className="eyebrow">Month by month</p>
-          <h2>Monthly reports</h2>
-        </div>
-        <ReportTable
-          columns={["Month", "Books", "Sets", "Points", "Reports"]}
-          rows={months.map((r) => [
-            monthLabel(r.month),
-            number(Number(r.books)),
-            number(Number(r.sets)),
-            formatPoints(r.points),
-
-            number(Number(r.reports)),
-          ])}
-          empty="No monthly reports in this range."
-        />
-      </section>
-      <section className="report-panel" id="campaigns">
-        <div className="report-panel-head report-panel-head-split">
-          <div>
-            <p className="eyebrow">By campaign</p>
-            <h2>Campaign reports</h2>
-            <p>
-              When a week names several campaigns, its totals appear under each
-              participating campaign. The temple total counts the week once.
-            </p>
-          </div>
-          <div
-            className="campaign-kind-toggle"
-            role="group"
-            aria-label="Campaign type"
+      <div className="report-tabs" role="tablist" aria-label="Report views">
+        {tabs.map(([id, label], index) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls={`panel-${id}`}
+            tabIndex={tab === id ? 0 : -1}
+            onClick={() => setTab(id)}
+            onKeyDown={(e) => {
+              let next = index;
+              if (e.key === "ArrowRight") next = (index + 1) % tabs.length;
+              else if (e.key === "ArrowLeft")
+                next = (index + tabs.length - 1) % tabs.length;
+              else if (e.key === "Home") next = 0;
+              else if (e.key === "End") next = tabs.length - 1;
+              else return;
+              e.preventDefault();
+              setTab(tabs[next][0]);
+              document.getElementById(`tab-${tabs[next][0]}`)?.focus();
+            }}
           >
-            <button
-              type="button"
-              aria-pressed={campaignKind === "movement"}
-              onClick={() => setCampaignKind("movement")}
-            >
-              Movement-wide
-            </button>
-            <button
-              type="button"
-              aria-pressed={campaignKind === "regional"}
-              onClick={() => setCampaignKind("regional")}
-            >
-              Regional
-            </button>
+            {label}
+          </button>
+        ))}
+      </div>
+      <section
+        className="report-panel"
+        role="tabpanel"
+        id={`panel-${tab}`}
+        aria-labelledby={`tab-${tab}`}
+        tabIndex={0}
+      >
+        <div className="reports-toolbar">
+          <h2>{tabs.find(([id]) => id === tab)?.[1]}</h2>
+          <div className="report-downloads no-print">
+            <label>
+              Download{" "}
+              <Select
+                aria-label="Download scope"
+                value={allReports ? "all" : "current"}
+                onChange={(e) => setAllReports(e.target.value === "all")}
+              >
+                <option value="current">Current report</option>
+                <option value="all">All reports</option>
+              </Select>
+            </label>
+            <div className="export-bar">
+              <a className="button secondary" href={download(exportCsv)}>
+                <FileSpreadsheet size={16} /> CSV
+              </a>
+              <a className="button secondary" href={download(exportXls)}>
+                <Table size={16} /> Spreadsheet
+              </a>
+              <a
+                className="button secondary"
+                href={download(exportPdf)}
+                download
+              >
+                <FileText size={16} /> PDF
+              </a>
+            </div>
           </div>
         </div>
-        {campaignKind === "movement" ? (
-          <CampaignReportTable
-            rows={movementCampaigns}
-            empty="No movement-wide campaigns to list."
+        {tab === "temples" && (
+          <>
+            <p className="report-help">
+              Ranked by points for the selected period.
+            </p>
+            {ranked.length ? (
+              <TableScroll>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Rank</th>
+                      <th>Temple</th>
+                      <th className="num">Points</th>
+                      <th className="num">Books</th>
+                      <th className="num">Sets</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ranked.map((r, i) => (
+                      <tr key={r.temple_id}>
+                        <td>{i + 1}</td>
+                        <td className="primary-cell">
+                          <Link href={`/temples/${r.temple_id}`}>
+                            {r.temple_name}
+                          </Link>
+                          <small className="report-cell-note">
+                            {r.country}
+                            {r.incomplete_reports > 0
+                              ? " · Category breakdown pending"
+                              : ""}
+                          </small>
+                        </td>
+                        <td className="num">{formatPoints(r.points)}</td>
+                        <td className="num">{number(r.books)}</td>
+                        <td className="num">{number(r.sets)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableScroll>
+            ) : (
+              <p className="chart-empty">
+                No temple reports for these filters.
+              </p>
+            )}
+          </>
+        )}
+        {tab === "weekly" && (
+          <WeeklyReports
+            key={`${start}-${end}-${scope}`}
+            rows={dash?.weekly || []}
+            week={week}
+            onWeekChange={setWeek}
           />
-        ) : (
-          <CampaignReportTable
-            rows={regionalCampaigns}
-            showTemple
-            temples={temples}
-            empty="No regional campaigns to list."
+        )}
+        {tab === "monthly" && (
+          <>
+            <p className="report-help">
+              Weekly totals are grouped into the month in which the reporting
+              week ends.
+            </p>
+            <ReportTable
+              columns={["Month", "Books", "Sets", "Points", "Reports"]}
+              rows={[...(dash?.by_month || [])]
+                .sort((a, b) => Number(b.points) - Number(a.points))
+                .map((r) => [
+                  monthLabel(r.month),
+                  number(r.books),
+                  number(r.sets),
+                  formatPoints(r.points),
+                  number(r.reports),
+                ])}
+              empty="No monthly reports for these filters."
+            />
+          </>
+        )}
+        {tab === "countries" && (
+          <ReportTable
+            columns={[
+              "Country",
+              "Temples",
+              "Books",
+              "Sets",
+              "Points",
+              "Reports",
+            ]}
+            rows={[...(dash?.by_country || [])]
+              .sort((a, b) => Number(b.points) - Number(a.points))
+              .map((r) => [
+                r.country,
+                number(r.temples),
+                number(r.books),
+                number(r.sets),
+                formatPoints(r.points),
+                number(r.reports),
+              ])}
+            empty="No country reports for these filters."
           />
+        )}
+        {tab === "daily" && (
+          <>
+            <p className="report-help">
+              Only records with an actual distribution date appear here.
+              Weekly-only submissions are excluded, so these figures may not
+              match the summary totals. Dates are filtered by the actual
+              distribution day.
+            </p>
+            <ReportTable
+              columns={["Date", "Books", "Sets", "Points", "Reports"]}
+              rows={[...days]
+                .sort((a, b) => Number(b.points) - Number(a.points))
+                .map((r) => [
+                  dateLabel(String(r.day).slice(0, 10)),
+                  number(r.books),
+                  number(r.sets),
+                  formatPoints(r.points),
+                  number(r.reports),
+                ])}
+              empty="No daily records for these filters."
+            />
+          </>
         )}
       </section>
     </>
   );
 }
 
-function fillCampaignRows(
-  catalog: Campaign[],
-  reported: NonNullable<Dashboard["by_campaign"]>,
-  regional: boolean,
-) {
-  const stats = new Map(reported.map((row) => [row.campaign_id, row]));
-  const listed = catalog.filter((campaign) =>
-    regional ? Boolean(campaign.temple_id) : !campaign.temple_id,
-  );
-  const rows = listed.map((campaign) => {
-    const hit = stats.get(campaign.id);
-    return (
-      hit || {
-        campaign_id: campaign.id,
-        campaign_name: campaign.name,
-        fallback_year: campaign.fallback_year,
-        temple_id: campaign.temple_id,
-        books: 0,
-        sets: 0,
-        points: 0,
-
-        reports: 0,
-        temples: 0,
-      }
-    );
-  });
-  for (const row of reported) {
-    if (regional ? row.temple_id : !row.temple_id) {
-      if (!rows.some((item) => item.campaign_id === row.campaign_id))
-        rows.push(row);
-    }
-  }
-  return rows.sort(
-    (a, b) =>
-      Number(b.books) - Number(a.books) ||
-      a.campaign_name.localeCompare(b.campaign_name),
-  );
-}
-
-function CampaignReportTable({
+function WeeklyReports({
   rows,
-  temples = [],
-  showTemple = false,
-  empty,
+  week,
+  onWeekChange,
 }: {
-  rows: NonNullable<Dashboard["by_campaign"]>;
-  temples?: Temple[];
-  showTemple?: boolean;
-  empty: string;
+  rows: Dashboard["weekly"];
+  week: string;
+  onWeekChange: (week: string) => void;
 }) {
+  const [page, setPage] = useState(0);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const weeks = [...new Set(rows.map((row) => row.week_start))]
+    .sort()
+    .reverse();
+  const sorted = rows
+    .filter((row) => !week || row.week_start === week)
+    .sort(
+      (a, b) =>
+        Number(b.points) - Number(a.points) ||
+        a.temple_name.localeCompare(b.temple_name),
+    );
+  const size = 10;
+  const pages = Math.ceil(sorted.length / size);
+  if (!sorted.length)
+    return <p className="chart-empty">No weekly reports for these filters.</p>;
   return (
-    <div className="campaign-report-group">
-      {rows.length ? (
-        <TableScroll>
-          <table>
-            <thead>
-              <tr>
-                <th>Campaign</th>
-                {showTemple ? <th>Temple</th> : null}
-                {showTemple ? null : <th className="num">Temples</th>}
-                <th className="num">Books</th>
-                <th className="num">Sets</th>
-                <th className="num">Points</th>
-
-                <th className="num">Reports</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.campaign_id}>
-                  <td className="primary-cell">
-                    <Link
-                      href={
-                        r.fallback_year
-                          ? `/campaigns/annual-${r.fallback_year}`
-                          : `/campaigns/${r.campaign_id}`
-                      }
-                    >
-                      {r.campaign_name}
-                    </Link>
-                  </td>
-                  {showTemple ? (
-                    <td>
-                      {temples.find((t) => t.id === r.temple_id)?.name || "—"}
+    <>
+      <p className="report-help">
+        Ranked by points. Open “Book details” to see the category breakdown.
+        Downloads include all {number(sorted.length)} matching rows and their
+        book details.
+      </p>
+      <label className="report-week-select">
+        Reporting week{" "}
+        <select
+          value={week}
+          onChange={(e) => {
+            onWeekChange(e.target.value);
+            setPage(0);
+            setExpanded(null);
+          }}
+        >
+          <option value="">All weeks</option>
+          {weeks.map((date) => (
+            <option key={date} value={date}>
+              {dateLabel(date)} – {dateLabel(shiftDate(date, 0, 6))}
+            </option>
+          ))}
+        </select>
+      </label>
+      <TableScroll>
+        <table className="weekly-report-table">
+          <thead>
+            <tr>
+              <th>Temple / reporting week</th>
+              <th className="num">Books</th>
+              <th className="num">Sets</th>
+              <th className="num">Points</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.slice(page * size, (page + 1) * size).map((r, i) => {
+              const key = `${page}-${i}`;
+              return (
+                <Fragment key={key}>
+                  <tr>
+                    <td className="primary-cell">
+                      {r.temple_name}
+                      <small className="report-cell-note">
+                        {dateLabel(r.week_start)} –{" "}
+                        {dateLabel(shiftDate(r.week_start, 0, 6))}
+                      </small>
                     </td>
-                  ) : null}
-                  {showTemple ? null : (
-                    <td className="num">{number(Number(r.temples))}</td>
-                  )}
-                  <td className="num">{number(Number(r.books))}</td>
-                  <td className="num">{number(Number(r.sets))}</td>
-                  <td className="num">{formatPoints(r.points)}</td>
-
-                  <td className="num">{number(Number(r.reports))}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScroll>
-      ) : (
-        <p className="chart-empty">{empty}</p>
-      )}
-    </div>
-  );
-}
-
-function yoy(current: number, prior: number) {
-  if (!prior) return null;
-  const pct = ((current - prior) / prior) * 100;
-  const sign = pct > 0 ? "+" : "";
-  return (
-    <span className={pct < 0 ? "delta down" : "delta up"}>
-      {sign}
-      {pct.toFixed(1)}%
-    </span>
+                    <td className="num" data-label="Books">
+                      {number(r.books)}
+                    </td>
+                    <td className="num" data-label="Sets">
+                      {number(r.sets)}
+                    </td>
+                    <td className="num" data-label="Points">
+                      {formatPoints(r.points)}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="report-detail-button"
+                        aria-expanded={expanded === key}
+                        aria-controls={`weekly-detail-${key}`}
+                        aria-label={`Book details for ${r.temple_name}, ${dateLabel(r.week_start)}`}
+                        onClick={() =>
+                          setExpanded(expanded === key ? null : key)
+                        }
+                      >
+                        {expanded === key ? "Close details" : "Book details"}
+                      </button>
+                    </td>
+                  </tr>
+                  <tr
+                    id={`weekly-detail-${key}`}
+                    hidden={expanded !== key}
+                    className="weekly-detail-row"
+                  >
+                    <td colSpan={5}>
+                      <dl className="weekly-category-grid">
+                        {weeklyCategories.map(([field, label]) => (
+                          <div key={field}>
+                            <dt>{label}</dt>
+                            <dd>{number(r[field])}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      {r.pending > 0 && (
+                        <p className="report-help">
+                          {number(r.pending)} books awaiting a category
+                          breakdown.
+                        </p>
+                      )}
+                    </td>
+                  </tr>
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScroll>
+      <nav className="report-pagination" aria-label="Weekly report pages">
+        <span>
+          {page * size + 1}–{Math.min((page + 1) * size, sorted.length)} of{" "}
+          {number(sorted.length)} reports
+        </span>
+        <div>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={page === 0}
+            onClick={() => {
+              setPage(page - 1);
+              setExpanded(null);
+            }}
+          >
+            Previous
+          </button>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={page + 1 >= pages}
+            onClick={() => {
+              setPage(page + 1);
+              setExpanded(null);
+            }}
+          >
+            Next
+          </button>
+        </div>
+      </nav>
+    </>
   );
 }
 

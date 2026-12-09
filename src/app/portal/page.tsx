@@ -14,6 +14,7 @@ import { dateLabel, validDate, todayIn } from "@/lib/dates";
 import { ReportForm } from "@/components/report-form";
 import { RecordForms } from "@/components/record-forms";
 import { Select } from "@/components/select";
+import { isRemovedTemple, removedTempleIds } from "@/lib/data";
 
 import type {
   Temple,
@@ -78,6 +79,7 @@ export default async function Portal({
   let reportsQuery = client
     .from("weekly_reports")
     .select("*", { count: "exact" })
+    .not("temple_id", "in", `(${removedTempleIds.join(",")})`)
     .order("week_start", { ascending: false })
     .order("temple_id");
   if (query.start && validDate(query.start))
@@ -145,12 +147,13 @@ export default async function Portal({
     ].some((r) => r.error)
   )
     throw new Error("Unable to load portal data");
-  const temples = templesR.data as Temple[],
+  const temples = (templesR.data as Temple[]).filter((temple) => !isRemovedTemple(temple.id)),
     own = <T extends { temple_id?: string | null }>(rows: T[]) =>
-      profile.role === "admin"
-        ? rows
-        : rows.filter((row) => row.temple_id === profile.temple_id),
-    campaigns = campaignsR.data as Campaign[],
+      rows.filter((row) =>
+        !isRemovedTemple(row.temple_id) &&
+        (profile.role === "admin" || row.temple_id === profile.temple_id),
+      ),
+    campaigns = (campaignsR.data as Campaign[]).filter((row) => !isRemovedTemple(row.temple_id)),
     centres = own(centresR.data as RecordItem[]),
     individuals = own(individualsR.data as RecordItem[]),
     teams = own(
@@ -167,13 +170,9 @@ export default async function Portal({
     reportCount = reportsR.count ?? reports.length,
     content = own(contentR.data as Content[]),
     // Targets table arrives with the dashboard migration; tolerate its absence.
-    targets = (targetsR.error ? [] : (targetsR.data as Target[])).filter(
-      (g) => profile.role === "admin" || g.temple_id === profile.temple_id,
-    ),
-    monthlyTargets = (
-      monthlyTargetsR.error ? [] : (monthlyTargetsR.data as MonthlyTarget[])
-    ).filter(
-      (g) => profile.role === "admin" || g.temple_id === profile.temple_id,
+    targets = own(targetsR.error ? [] : (targetsR.data as Target[])),
+    monthlyTargets = own(
+      monthlyTargetsR.error ? [] : (monthlyTargetsR.data as MonthlyTarget[]),
     );
   const selectedTemple =
     temples.find((t) => t.id === query.temple) || temples[0];
@@ -182,7 +181,8 @@ export default async function Portal({
     query.week && validDate(query.week) ? reportingMonday(query.week) : monday;
   let existing: WeeklyReport | undefined;
   if (editingReport && (query.edit || selectedTemple)) {
-    const lookup = client.from("weekly_reports").select("*");
+    const lookup = client.from("weekly_reports").select("*")
+      .not("temple_id", "in", `(${removedTempleIds.join(",")})`);
     const result = await (
       query.edit
         ? lookup.eq("id", query.edit)

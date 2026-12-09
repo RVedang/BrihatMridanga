@@ -1,5 +1,7 @@
 import "server-only";
 import { isConfigured, supabase } from "./supabase";
+import { bhilaiRaipurDuplicateId, isRemovedTemple, normalizeTempleName } from "./data";
+import { marathonSchedule } from "./marathon-schedule";
 import {
   hkmMumbaiContact,
   plannedMarathonTemples,
@@ -19,16 +21,29 @@ export async function marathonDirectory(): Promise<MarathonEntry[]> {
     .order("name");
   if (error && error.code !== "PGRST205") throw error;
   // Serve the corrected contact while the data migration is pending.
-  return (data || []).map((temple: MarathonEntry) =>
-    temple.name === "HKM Mumbai" &&
-    temple.city === "Mumbai" &&
-    temple.country === "India" &&
-    temple.spoc === "Gaurmandal Prabhu" &&
-    temple.email === "gmnd@hkmmumbai.org" &&
-    temple.phone === "9784592103"
-      ? { ...temple, ...hkmMumbaiContact }
-      : temple,
-  );
+  return ((data || []) as MarathonEntry[]).filter(
+    (temple) => temple.temple_id !== bhilaiRaipurDuplicateId && !isRemovedTemple(temple.temple_id),
+  ).map((temple) => {
+    const name = normalizeTempleName(temple.name);
+    const dates = marathonSchedule[name];
+    const contact =
+      temple.name === "HKM Mumbai" &&
+      temple.city === "Mumbai" &&
+      temple.country === "India" &&
+      temple.spoc === "Gaurmandal Prabhu" &&
+      temple.email === "gmnd@hkmmumbai.org" &&
+      temple.phone === "9784592103"
+        ? hkmMumbaiContact
+        : {};
+    return {
+      ...temple,
+      ...contact,
+      name,
+      ...(dates && !temple.starts_on && !temple.ends_on
+        ? { starts_on: dates[0], ends_on: dates[1] }
+        : {}),
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name));
 }
 export async function marathonPublicDirectory(): Promise<MarathonTemple[]> {
   const saved = await marathonDirectory();
@@ -40,5 +55,12 @@ export async function marathonStandings(): Promise<MarathonStandings> {
   const client = await supabase();
   const { data, error } = await client.rpc("marathon_cumulative_standings");
   if (error && error.code !== "PGRST202") throw error;
-  return data || empty;
+  const standings: MarathonStandings = data || empty;
+  return {
+    ...standings,
+    rows: standings.rows.map((row) => ({
+      ...row,
+      name: normalizeTempleName(row.name),
+    })),
+  };
 }

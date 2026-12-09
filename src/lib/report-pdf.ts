@@ -20,6 +20,7 @@ const WHITE = "1 1 1";
 
 function ascii(value: unknown) {
   return String(value ?? "")
+    .replaceAll(/[–—]/g, "-")
     .replaceAll(/[^\u0020-\u007e]/g, "?")
     .replaceAll(/\s+/g, " ")
     .trim();
@@ -39,7 +40,9 @@ function widthOf(text: string, size: number, serif = false) {
 function isNumeric(value: unknown) {
   if (typeof value === "number") return Number.isFinite(value);
   const n = Number(value);
-  return value !== "" && Number.isFinite(n) && String(value).trim() === String(n);
+  return (
+    value !== "" && Number.isFinite(n) && String(value).trim() === String(n)
+  );
 }
 
 function latin1(text: string) {
@@ -57,8 +60,7 @@ function pretty(header: string, value: unknown) {
   if (label === "month" && /^\d{4}-\d{2}/.test(text))
     return monthLabel(text.slice(0, 7));
   if (typeof value === "string" && /^\d+\.\d{2}$/.test(value)) return value;
-  if (isNumeric(value))
-    return Number(value).toLocaleString("en-GB");
+  if (isNumeric(value)) return Number(value).toLocaleString("en-GB");
   return text;
 }
 
@@ -116,7 +118,9 @@ function columnNumeric(rows: unknown[][]) {
   return Array.from({ length: cols }, (_, c) => {
     if (LEFT_HEADERS.has(ascii(header[c]).toLowerCase())) return false;
     return data.length
-      ? data.every((row) => row[c] === "" || row[c] == null || isNumeric(row[c]))
+      ? data.every(
+          (row) => row[c] === "" || row[c] == null || isNumeric(row[c]),
+        )
       : false;
   });
 }
@@ -165,7 +169,7 @@ type Block =
 function rangeFromTitle(text: string) {
   const match = /(\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})/.exec(text);
   if (!match) return text.replace(/^Brihat Mridanga reports\s*/i, "");
-  return `${dateLabel(match[1])}  –  ${dateLabel(match[2])}`;
+  return `${dateLabel(match[1])}  -  ${dateLabel(match[2])}`;
 }
 
 function blocksFrom(cells: unknown[][]): Block[] {
@@ -228,8 +232,9 @@ export function cellsToPdf(cells: unknown[][]) {
   let ops: string[] = [];
   let y = PAGE_H - TOP;
   const rangeNote =
-    blocks.find((b): b is Extract<Block, { kind: "masthead" }> => b.kind === "masthead")
-      ?.range || "";
+    blocks.find(
+      (b): b is Extract<Block, { kind: "masthead" }> => b.kind === "masthead",
+    )?.range || "";
 
   const flush = () => {
     pages.push(ops.join("\n"));
@@ -275,9 +280,7 @@ export function cellsToPdf(cells: unknown[][]) {
     serif = false,
   ) => {
     const drawn = value;
-    const xPos = right
-      ? x + maxWidth - widthOf(drawn, size, serif)
-      : x;
+    const xPos = right ? x + maxWidth - widthOf(drawn, size, serif) : x;
     color(fill);
     ops.push("BT");
     ops.push(`/${font} ${size} Tf`);
@@ -356,6 +359,20 @@ export function cellsToPdf(cells: unknown[][]) {
   };
 
   const drawTable = (rows: unknown[][]) => {
+    if (rows[0].length > 8) {
+      const fixed = rows[0].length > 10 ? 2 : 1;
+      for (let start = fixed; start < rows[0].length; start += 6) {
+        const indexes = [
+          ...Array.from({ length: fixed }, (_, i) => i),
+          ...Array.from(
+            { length: Math.min(6, rows[0].length - start) },
+            (_, i) => start + i,
+          ),
+        ];
+        drawTable(rows.map((row) => indexes.map((i) => row[i])));
+      }
+      return;
+    }
     const numeric = columnNumeric(rows);
     const { widths, tableWidth } = columnWidths(rows, numeric);
     const headers = rows[0].map((cell) => ascii(cell));
@@ -478,18 +495,14 @@ export function cellsToPdf(cells: unknown[][]) {
       `${MARGIN.toFixed(2)} ${(PAGE_H - 30).toFixed(2)} m ${(MARGIN + USABLE).toFixed(2)} ${(PAGE_H - 30).toFixed(2)} l S`,
     );
     add(`${LINE_C} RG 0.6 w`);
-    add(
-      `${MARGIN.toFixed(2)} 26 m ${(MARGIN + USABLE).toFixed(2)} 26 l S`,
-    );
+    add(`${MARGIN.toFixed(2)} 26 m ${(MARGIN + USABLE).toFixed(2)} 26 l S`);
     add(`${MUTED} rg`);
     add("BT /F1 8 Tf");
     add(`1 0 0 1 ${MARGIN.toFixed(2)} 14 Tm`);
     add(`(${pdfString(rangeNote || "Public distribution record")}) Tj ET`);
     const pager = `${n}  /  ${total}`;
     add("BT /F1 8 Tf");
-    add(
-      `1 0 0 1 ${(MARGIN + USABLE - widthOf(pager, 8)).toFixed(2)} 14 Tm`,
-    );
+    add(`1 0 0 1 ${(MARGIN + USABLE - widthOf(pager, 8)).toFixed(2)} 14 Tm`);
     add(`(${pager}) Tj ET`);
     return chrome.join("\n") + "\n" + body;
   });
@@ -499,14 +512,15 @@ export function cellsToPdf(cells: unknown[][]) {
     "<< /Type /Catalog /Pages 2 0 R >>",
     `<< /Type /Pages /Kids [${finished.map((_, i) => `${3 + i * 2} 0 R`).join(" ")}] /Count ${finished.length} >>`,
   ];
-  const fonts =
-    `/F1 ${f1} 0 R /F2 ${f1 + 1} 0 R /F3 ${f1 + 2} 0 R /F4 ${f1 + 3} 0 R`;
+  const fonts = `/F1 ${f1} 0 R /F2 ${f1 + 1} 0 R /F3 ${f1 + 2} 0 R /F4 ${f1 + 3} 0 R`;
   finished.forEach((stream, i) => {
     const pageId = 3 + i * 2;
     objects.push(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << ${fonts} >> >> /Contents ${pageId + 1} 0 R >>`,
     );
-    objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    objects.push(
+      `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    );
   });
   objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
   objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");

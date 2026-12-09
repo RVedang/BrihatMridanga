@@ -7,12 +7,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 const links: [string, string][] = [
   ["/", "Home"],
   ["/dashboard", "Dashboard"],
+  ["/reports", "Reports"],
   ["/temples", "Temples"],
   ["/campaigns", "Campaigns"],
   ["/stories", "Stories"],
   ["/resources", "Resources"],
-  ["/events", "Events"],
-  ["/reports", "Reports"],
   ["/about", "About"],
 ];
 

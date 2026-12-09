@@ -67,13 +67,17 @@ export function nearestTemple(
   lat: number,
   lon: number,
 ) {
+  const validCoordinates = (latitude: number, longitude: number) =>
+    Number.isFinite(latitude) && Number.isFinite(longitude) &&
+    Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
+  if (!validCoordinates(lat, lon)) return undefined;
   const radians = (n: number) => (n * Math.PI) / 180;
   const distance = (t: MarathonTemple) =>
     Math.sin(radians(t.lat - lat) / 2) ** 2 +
     Math.cos(radians(lat)) *
       Math.cos(radians(t.lat)) *
       Math.sin(radians(t.lon - lon) / 2) ** 2;
-  return temples.reduce<MarathonTemple | undefined>(
+  return temples.filter((t) => validCoordinates(t.lat, t.lon)).reduce<MarathonTemple | undefined>(
     (best, t) => (!best || distance(t) < distance(best) ? t : best),
     undefined,
   );

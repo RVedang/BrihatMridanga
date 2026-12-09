@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
@@ -19,7 +18,7 @@ const titles = [
   "Śrīla Prabhupāda Quote",
   "Temple Standings",
 ];
-const trophyPlaces = ["1st place", "2nd place", "3rd place"] as const;
+const rankLabels = ["1st rank", "2nd rank", "3rd rank"] as const;
 
 export function MarathonHero({
   initial,
@@ -38,7 +37,7 @@ export function MarathonHero({
   const leaders = standings.rows
     .filter((row) => row.category === category)
     .sort((a, b) => a.rank - b.rank)
-    .slice(0, trophyPlaces.length);
+    .slice(0, rankLabels.length);
   const reportingDate = standings.asOf && new Intl.DateTimeFormat("en-GB", {
     day: "numeric", month: "long", timeZone: "UTC",
   }).format(new Date(standings.asOf));
@@ -46,10 +45,13 @@ export function MarathonHero({
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const resumeAfterHover = useRef(false);
-  const router = useRouter();
+  const [locating, setLocating] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [locationError, setLocationError] = useState("");
+  const locationRequest = useRef(0);
   const refresh = useRef<() => void>(() => {});
   useEffect(() => {
-    if (hover || focused) return;
+    if (hover || focused || contactOpen) return;
     const timer = window.setTimeout(
       () => {
         // The pointer may already be above the carousel when it hydrates.
@@ -61,7 +63,7 @@ export function MarathonHero({
       resumeAfterHover.current ? 2500 : 5000,
     );
     return () => window.clearTimeout(timer);
-  }, [active, restart, hover, focused]);
+  }, [active, restart, hover, focused, contactOpen]);
 
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(
@@ -126,27 +128,34 @@ export function MarathonHero({
     setRestart((n) => n + 1);
   }
   function locate() {
-    const fallback = () => router.push("/participating-temples");
-    if (!navigator.geolocation || !temples.length) {
-      fallback();
+    const request = ++locationRequest.current;
+    setContact(undefined);
+    setLocationError("");
+    setContactOpen(true);
+    dialog.current?.showModal();
+    if (!navigator.geolocation) {
+      setLocationError("Location is unavailable in this browser. Please choose a centre from the directory.");
       return;
     }
+    setLocating(true);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        const nearest = nearestTemple(
-          temples,
-          coords.latitude,
-          coords.longitude,
-        );
-        if (!nearest) {
-          fallback();
-          return;
-        }
-        setContact(nearest);
-        dialog.current?.showModal();
+        if (request !== locationRequest.current) return;
+        setLocating(false);
+        const nearest = nearestTemple(temples, coords.latitude, coords.longitude);
+        if (nearest) setContact(nearest);
+        else setLocationError("We could not find a nearby centre. Please choose a centre from the directory.");
       },
-      fallback,
-      { timeout: 10000 },
+      (error) => {
+        if (request !== locationRequest.current) return;
+        setLocating(false);
+        setLocationError(error.code === 1
+          ? "Location access is blocked. Allow location access in your browser and try again, or choose a centre from the directory."
+          : error.code === 3
+            ? "Finding your location took too long. Try again, or choose a centre from the directory."
+            : "Your location could not be determined. Try again, or choose a centre from the directory.");
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
     );
   }
 
@@ -202,7 +211,7 @@ export function MarathonHero({
                 </h1>
                 <div className={styles.marathonDetails}>
                   <div>
-                    <strong>36</strong>
+                    <strong>{temples.length}</strong>
                     <span>Participating temples</span>
                   </div>
                   <div>
@@ -253,11 +262,9 @@ export function MarathonHero({
                 <ol className={styles.podium} role="list" aria-label={`${category} leaders`}>
                   {leaders.map((temple, index) => (
                     <li key={temple.rank} className={styles.podiumCard}>
-                      <span className={styles.trophy} aria-hidden="true">
-                        <img src="/home/trophy-realistic.png" width={256} height={320} alt="" />
-                      </span>
+                      <span className={styles.rankCoin} role="img" aria-label={`${rankLabels[index]} place medal`} />
                       <div className={styles.podiumCopy}>
-                        <span className={styles.place}>{trophyPlaces[index]}</span>
+                        <span className={styles.place}>{rankLabels[index]}</span>
                         <strong className={styles.templeName}>{temple.name}</strong>
                       </div>
                     </li>
@@ -269,7 +276,7 @@ export function MarathonHero({
                 </div>
               )}
               <p className={styles.standingsSummary}>
-                <span><strong>{standings.startedCount} of 36</strong> temples have started the marathon</span>
+                <span><strong>{standings.startedCount} of {temples.length}</strong> temples have started the marathon</span>
                 {reportingDate && <span>Standings as of <time>{reportingDate}</time></span>}
               </p>
             </div>
@@ -349,13 +356,27 @@ export function MarathonHero({
         ref={dialog}
         aria-label="Nearest participating temple"
         className={styles.dialog}
+        onClose={() => {
+          locationRequest.current++;
+          setLocating(false);
+          setContactOpen(false);
+          setRestart((n) => n + 1);
+        }}
       >
+        {locating && <p role="status">Finding your nearest centre… Please allow location access when prompted.</p>}
+        {locationError && (
+          <>
+            <p role="alert">{locationError}</p>
+            <button type="button" className="button secondary" onClick={locate}>Try again</button>
+          </>
+        )}
         {contact && (
           <>
             <h2>{contact.name}</h2>
             <MarathonContact temple={contact} />
           </>
         )}
+        <p><Link href="/participating-temples">View all participating centres</Link></p>
         <form method="dialog">
           <button type="submit" className="button secondary">
             Close
