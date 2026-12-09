@@ -3966,6 +3966,7 @@ details summary {
 }
 .campaign-page .stats strong {
   margin: 12px 0 10px;
+  font-size: 38px;
   line-height: 1;
 }
 .campaign-page .stats small {

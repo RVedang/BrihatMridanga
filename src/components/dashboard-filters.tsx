@@ -91,6 +91,7 @@ export function DashboardFilterForm({
       <Link
         key={label}
         href={`/dashboard?${params}`}
+        scroll={false}
         className={current ? "chip chip-on" : "chip"}
         aria-current={current ? "true" : undefined}
       >

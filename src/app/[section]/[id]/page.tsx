@@ -289,7 +289,7 @@ export default async function Detail({
           ) : (
             campaign?.description ||
             (isMarathon
-              ? "See when each participating temple holds its marathon and how many books were distributed during the campaign."
+              ? "Follow participating temples through their marathon dates and see the books distributed across the campaign."
               : "Year-round distribution outside special campaigns. These figures cover the Whole-Year Marathon campaign only.")
           )}
         </PageIntro>

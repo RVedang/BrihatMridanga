@@ -218,8 +218,8 @@ export default async function Section({
     (campaign) => !campaign.temple_id && campaign.name === marathonName,
   );
   const campaignCards = [
-    ...(featuredCampaign ? [featuredCampaign] : []),
     null,
+    ...(featuredCampaign ? [featuredCampaign] : []),
     ...specialCampaigns.filter((campaign) => campaign !== featuredCampaign),
   ];
   const annualCampaignYear = new Date().getUTCFullYear();
