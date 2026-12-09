@@ -3969,6 +3969,12 @@ details summary {
   font-size: 38px;
   line-height: 1;
 }
+.campaign-page .stats strong span {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
 .campaign-page .stats small {
   line-height: 1.45;
 }
