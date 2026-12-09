@@ -56,11 +56,31 @@ export async function marathonStandings(): Promise<MarathonStandings> {
   const { data, error } = await client.rpc("marathon_cumulative_standings");
   if (error && error.code !== "PGRST202") throw error;
   const standings: MarathonStandings = data || empty;
+  const suppliedPoints = new Map([
+    ["ISKCON Bangalore", 51845],
+    ["HKM Guwahati", 100260],
+  ]);
+  const rowsByName = new Map(
+    standings.rows.map((row) => {
+      const name = normalizeTempleName(row.name);
+      return [name, { ...row, name, points: suppliedPoints.get(name) ?? row.points }];
+    }),
+  );
+  for (const [name, category, points] of [
+    ["ISKCON Bangalore", "Maha Big", 51845],
+    ["HKM Guwahati", "Small", 100260],
+  ] as const) {
+    if (!rowsByName.has(name)) rowsByName.set(name, { name, category, points, rank: 0 });
+  }
+  const rows = [...rowsByName.values()]
+    .sort((a, b) => a.category.localeCompare(b.category) || b.points - a.points || a.name.localeCompare(b.name))
+    .map((row, index, sorted) => ({
+      ...row,
+      rank: sorted.slice(0, index).filter((prior) => prior.category === row.category).length + 1,
+    }));
   return {
     ...standings,
-    rows: standings.rows.map((row) => ({
-      ...row,
-      name: normalizeTempleName(row.name),
-    })),
+    rows,
+    startedCount: Math.max(standings.startedCount, rows.length),
   };
 }

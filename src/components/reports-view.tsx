@@ -585,9 +585,11 @@ function WeeklyReports({
         book details.
       </p>
       <label className="report-week-select">
-        Reporting week{" "}
-        <select
+        <span>Reporting week</span>
+        <Select
           value={week}
+          aria-label="Select reporting week"
+          searchable
           onChange={(e) => {
             onWeekChange(e.target.value);
             setPage(0);
@@ -600,7 +602,7 @@ function WeeklyReports({
               {dateLabel(date)} – {dateLabel(shiftDate(date, 0, 6))}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <TableScroll>
         <table className="weekly-report-table">

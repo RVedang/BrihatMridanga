@@ -18,7 +18,7 @@ const titles = [
   "Śrīla Prabhupāda Quote",
   "Temple Standings",
 ];
-const rankLabels = ["1st rank", "2nd rank", "3rd rank"] as const;
+const rankLabels = ["First place", "Second place", "Third place"] as const;
 
 export function MarathonHero({
   initial,
