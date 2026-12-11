@@ -2,17 +2,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import type { Temple } from "@/lib/data";
+import { AboutTempleGroups } from "@/components/about-temple-groups";
 
 export function AboutView({ temples }: { temples: Temple[] }) {
-  const byCountry = new Map<string, Temple[]>();
-  for (const temple of temples) {
-    const country = temple.country || "Country to be added";
-    const list = byCountry.get(country) || [];
-    list.push(temple);
-    byCountry.set(country, list);
-  }
-  const regions = [...byCountry.entries()].sort(([a], [b]) => a.localeCompare(b));
-
   return (
     <div className="about-board">
       <article className="about-meaning">
@@ -177,44 +169,10 @@ export function AboutView({ temples }: { temples: Temple[] }) {
             decoding="async"
           />
         </figure>
-        <h2>Participating regions</h2>
-        <p>
-          The movement is organised by country, then temple, then an optional
-          centre. As temples are added, they appear here and in the temple
-          directory.
-        </p>
-        {regions.length ? (
-          <div className="about-regions">
-            {regions.map(([country, list]) => (
-              <div key={country} className="about-region">
-                <h3>
-                  {country}
-                  <small>
-                    {list.length} {list.length === 1 ? "temple" : "temples"}
-                  </small>
-                </h3>
-                <ul>
-                  {list
-                    .slice()
-                    .sort((a, b) => a.name.localeCompare(b.name))
-                    .map((temple) => (
-                      <li key={temple.id}>
-                        <Link href={`/temples/${temple.id}`}>
-                          {temple.name}
-                          {temple.city ? ` · ${temple.city}` : ""}
-                        </Link>
-                      </li>
-                    ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p>
-            Participating countries and temples will be listed here as they
-            are added.
-          </p>
-        )}
+        <h2>Participating temples</h2>
+        <AboutTempleGroups
+          temples={temples.map(({ id, name, country, city }) => ({ id, name, country, city }))}
+        />
         <Link className="text-link" href="/temples">
           Open the temple directory <ArrowUpRight size={15} />
         </Link>
