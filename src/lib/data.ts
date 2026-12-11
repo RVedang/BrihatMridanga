@@ -126,7 +126,8 @@ async function loadPublicData() {
     };
   const client = await supabase();
   const results = await Promise.all([
-    client.from("temples").select("*").order("name"),
+    // Signed-in admins can also read unpublished temples in the portal.
+    client.from("temples").select("*").eq("approved", true).order("name"),
     client
       .from("campaigns")
       .select("*")
