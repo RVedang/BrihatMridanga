@@ -6,6 +6,7 @@ export const bhilaiRaipurDuplicateId = "cf51e301-6985-4720-ab05-bfcd23e76156";
 export const removedTempleIds = [
   "da62f927-c45b-46aa-acd5-9c8dc95413d2",
   "8b04d15d-7d4b-45ed-91a4-7cecd9e8a89b",
+  "36e9f29f-435e-50e4-9eab-f2d703a7df01",
 ] as const;
 
 export function isRemovedTemple(id: string | null | undefined) {
